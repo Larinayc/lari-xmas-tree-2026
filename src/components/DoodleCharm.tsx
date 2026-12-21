@@ -1,0 +1,171 @@
+import { useEffect, useMemo, useRef } from 'react';
+import { useFrame } from '@react-three/fiber';
+import * as THREE from 'three';
+import type { CharmData, CharmShape } from '../types/charm';
+import { createEmbroideredTexture, createFeltFabricTexture } from '../utils/feltTextures';
+
+interface DoodleCharmProps {
+  charm: CharmData;
+  position: [number, number, number];
+  angle: number;
+}
+
+function createCharmShape(shapeType: CharmShape): THREE.Shape {
+  const shape = new THREE.Shape();
+
+  if (shapeType === 'circle') {
+    shape.absarc(0, 0, 0.135, 0, Math.PI * 2, false);
+    return shape;
+  }
+
+  if (shapeType === 'scalloped') {
+    const lobes = 10;
+    const steps = 80;
+    for (let i = 0; i <= steps; i++) {
+      const a = (i / steps) * Math.PI * 2;
+      const r = 0.128 + Math.abs(Math.sin((a * lobes) / 2)) * 0.016;
+      const x = Math.cos(a) * r;
+      const y = Math.sin(a) * r;
+      if (i === 0) shape.moveTo(x, y);
+      else shape.lineTo(x, y);
+    }
+    shape.closePath();
+    return shape;
+  }
+
+  if (shapeType === 'star') {
+    const spikes = 5;
+    const outer = 0.15;
+    const inner = 0.075;
+    for (let i = 0; i < spikes * 2; i++) {
+      const a = (i * Math.PI) / spikes + Math.PI / 2;
+      const r = i % 2 === 0 ? outer : inner;
+      const x = Math.cos(a) * r;
+      const y = Math.sin(a) * r;
+      if (i === 0) shape.moveTo(x, y);
+      else shape.lineTo(x, y);
+    }
+    shape.closePath();
+    return shape;
+  }
+
+  // Heart silhouette
+  const s = 0.095;
+  shape.moveTo(0, -s * 1.15);
+  shape.bezierCurveTo(-s * 1.6, -s * 0.2, -s * 1.35, s * 1.05, 0, s * 0.35);
+  shape.bezierCurveTo(s * 1.35, s * 1.05, s * 1.6, -s * 0.2, 0, -s * 1.15);
+  return shape;
+}
+
+function createPlushGeometry(shapeType: CharmShape): THREE.ExtrudeGeometry {
+  const shape = createCharmShape(shapeType);
+  const geom = new THREE.ExtrudeGeometry(shape, {
+    depth: 0.032,
+    bevelEnabled: true,
+    bevelThickness: 0.022,
+    bevelSize: 0.016,
+    bevelSegments: 4,
+    curveSegments: 24,
+  });
+  geom.center();
+  return geom;
+}
+
+// Shared felt bump texture across all charms
+let sharedFeltBump: THREE.CanvasTexture | null = null;
+function getSharedFeltBump(): THREE.CanvasTexture {
+  if (!sharedFeltBump) {
+    sharedFeltBump = createFeltFabricTexture(256);
+  }
+  return sharedFeltBump;
+}
+
+export function DoodleCharm({ charm, position, angle }: DoodleCharmProps) {
+  const pendulumRef = useRef<THREE.Group>(null);
+
+  const plushGeometry = useMemo(() => createPlushGeometry(charm.shape), [charm.shape]);
+  const feltBump = useMemo(() => getSharedFeltBump(), []);
+  const doodleTexture = useMemo(
+    () => createEmbroideredTexture(charm.image_data, charm.shape),
+    [charm.image_data, charm.shape]
+  );
+
+  useEffect(() => {
+    return () => {
+      plushGeometry.dispose();
+    };
+  }, [plushGeometry]);
+
+  useEffect(() => {
+    return () => {
+      doodleTexture.dispose();
+    };
+  }, [doodleTexture]);
+
+  // Gentle pendulum sway with per-slot phase lag (never call setState here)
+  useFrame(({ clock }) => {
+    if (!pendulumRef.current) return;
+    const t = clock.getElapsedTime();
+    const phase = charm.slot_index * 1.15;
+    pendulumRef.current.rotation.z = Math.sin(t * 1.35 + phase) * 0.055;
+    pendulumRef.current.rotation.x = Math.cos(t * 1.05 + phase) * 0.035;
+  });
+
+  return (
+    <group position={position} rotation={[0, -angle + Math.PI / 2, 0]}>
+      {/* Branch anchor & thin thread loop */}
+      <mesh position={[0, 0.035, 0]}>
+        <torusGeometry args={[0.028, 0.004, 8, 18]} />
+        <meshStandardMaterial color="#efe4d1" roughness={0.95} metalness={0} />
+      </mesh>
+
+      {/* Swinging pendulum group */}
+      <group ref={pendulumRef} position={[0, 0.01, 0]}>
+        {/* Vertical thread stem connecting loop to charm */}
+        <mesh position={[0, -0.022, 0]}>
+          <cylinderGeometry args={[0.003, 0.003, 0.045, 6]} />
+          <meshStandardMaterial color="#efe4d1" roughness={0.95} />
+        </mesh>
+
+        {/* Plush felt badge */}
+        <group position={[0, -0.155, 0]}>
+          <mesh geometry={plushGeometry} castShadow receiveShadow>
+            <meshStandardMaterial
+              color={charm.rim_color}
+              roughness={0.96}
+              metalness={0}
+              bumpMap={feltBump}
+              bumpScale={0.016}
+            />
+          </mesh>
+
+          {/* Front 512x512 embroidered doodle + blanket stitch */}
+          <mesh position={[0, 0, 0.04]}>
+            <planeGeometry args={[0.25, 0.25]} />
+            <meshStandardMaterial
+              map={doodleTexture}
+              transparent
+              alphaTest={0.02}
+              roughness={0.9}
+              metalness={0}
+              depthWrite={false}
+            />
+          </mesh>
+
+          {/* Back 512x512 embroidered doodle so 360° spin looks finished */}
+          <mesh position={[0, 0, -0.04]} rotation={[0, Math.PI, 0]}>
+            <planeGeometry args={[0.25, 0.25]} />
+            <meshStandardMaterial
+              map={doodleTexture}
+              transparent
+              alphaTest={0.02}
+              roughness={0.9}
+              metalness={0}
+              depthWrite={false}
+            />
+          </mesh>
+        </group>
+      </group>
+    </group>
+  );
+}

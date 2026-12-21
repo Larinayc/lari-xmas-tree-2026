@@ -17,7 +17,7 @@ export function App() {
             Paper-Craft Charm Tree
           </h1>
           <p className="text-xs text-stone-600">
-            Pass 1 · Spinning cardstock tree &amp; 8 spiral anchor slots
+            Pass 2 · Plush felt charms &amp; pendulum sway
           </p>
         </div>
 

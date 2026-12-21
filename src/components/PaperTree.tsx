@@ -2,7 +2,9 @@ import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { createCardboardTexture, createPaperFiberTexture } from '../utils/paperTextures';
-import { INITIAL_PLACEHOLDER_SLOTS } from '../utils/treeSlots';
+import { getTreeSlot } from '../utils/treeSlots';
+import type { CharmData } from '../types/charm';
+import { DoodleCharm } from './DoodleCharm';
 
 interface TierSpec {
   y: number;
@@ -114,7 +116,20 @@ interface FairyLightSpec {
   phase: number;
 }
 
-export function PaperTree() {
+const SAMPLE_CHARMS: CharmData[] = [
+  { id: 'sample-0', author_name: 'Lari', shape: 'circle', rim_color: '#b94138', image_data: 'sample:snowflake', slot_index: 0 },
+  { id: 'sample-1', author_name: 'Momo', shape: 'star', rim_color: '#d99a3c', image_data: 'sample:smile', slot_index: 1 },
+  { id: 'sample-2', author_name: 'Pip', shape: 'heart', rim_color: '#c9564e', image_data: 'sample:heart', slot_index: 2 },
+  { id: 'sample-3', author_name: 'Nori', shape: 'scalloped', rim_color: '#467058', image_data: 'sample:candy', slot_index: 3 },
+  { id: 'sample-4', author_name: 'Sora', shape: 'circle', rim_color: '#3c5e73', image_data: 'sample:tree', slot_index: 4 },
+  { id: 'sample-5', author_name: 'Kiki', shape: 'scalloped', rim_color: '#9e5063', image_data: 'sample:snowflake', slot_index: 5 },
+];
+
+interface PaperTreeProps {
+  charms?: CharmData[];
+}
+
+export function PaperTree({ charms = SAMPLE_CHARMS }: PaperTreeProps) {
   const treeGroupRef = useRef<THREE.Group>(null);
 
   const paperBump = useMemo(() => createPaperFiberTexture(256), []);
@@ -231,30 +246,40 @@ export function PaperTree() {
       <pointLight position={[0.9, 1.4, 0.9]} color="#ffd584" intensity={0.9} distance={3.5} />
       <pointLight position={[-0.8, 2.0, -0.7]} color="#ffd584" intensity={0.7} distance={3.2} />
 
-      {/* 8 Deterministic spiral placeholder slots (Pass 1 anchor verification) */}
-      {INITIAL_PLACEHOLDER_SLOTS.map((slot) => (
-        <group
-          key={slot.index}
-          position={slot.position}
-          rotation={[0, -slot.angle + Math.PI / 2, 0]}
-        >
-          {/* Thin thread loop */}
-          <mesh position={[0, 0.04, 0]}>
-            <torusGeometry args={[0.03, 0.0045, 8, 16]} />
-            <meshStandardMaterial color="#e8dcc8" roughness={0.95} />
-          </mesh>
-          {/* Small kraft placeholder tag */}
-          <mesh position={[0, -0.045, 0]} castShadow>
-            <cylinderGeometry args={[0.055, 0.055, 0.016, 18]} />
-            <meshStandardMaterial
-              color="#d8b98b"
-              roughness={0.93}
-              bumpMap={paperBump}
-              bumpScale={0.008}
-            />
-          </mesh>
-        </group>
-      ))}
+      {/* Spiral anchor slots: render plush DoodleCharms or empty thread loops */}
+      {(() => {
+        const totalSlots = Math.max(8, charms.length);
+        const charmBySlot = new Map(charms.map((c) => [c.slot_index, c]));
+
+        return Array.from({ length: totalSlots }, (_, slotIndex) => {
+          const slot = getTreeSlot(slotIndex, totalSlots);
+          const charm = charmBySlot.get(slotIndex);
+
+          if (charm) {
+            return (
+              <DoodleCharm
+                key={charm.id}
+                charm={charm}
+                position={slot.position}
+                angle={slot.angle}
+              />
+            );
+          }
+
+          return (
+            <group
+              key={`empty-${slotIndex}`}
+              position={slot.position}
+              rotation={[0, -slot.angle + Math.PI / 2, 0]}
+            >
+              <mesh position={[0, 0.035, 0]}>
+                <torusGeometry args={[0.028, 0.004, 8, 16]} />
+                <meshStandardMaterial color="#e8dcc8" roughness={0.95} />
+              </mesh>
+            </group>
+          );
+        });
+      })()}
     </group>
   );
 }
