@@ -85,16 +85,16 @@ export function App() {
       className="relative h-screen w-screen overflow-hidden select-none"
       style={{
         background:
-          'radial-gradient(circle at 50% 38%, #d7bc8e 0%, #ab814e 55%, #6b4b2e 100%)',
+          'radial-gradient(circle at 50% 38%, #dcdcd8 0%, #b0b2ae 58%, #777a78 100%)',
       }}
     >
       {/* Header */}
       <header className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-center justify-between px-6 py-5">
         <div>
-          <h1 className="text-lg font-semibold tracking-tight text-amber-50 drop-shadow-xs">
+          <h1 className="text-lg font-semibold tracking-tight text-stone-800">
             Paper-Craft Charm Tree
           </h1>
-          <p className="text-xs text-amber-100/85">{subtitle}</p>
+          <p className="text-xs text-stone-700">{subtitle}</p>
         </div>
 
         <button
