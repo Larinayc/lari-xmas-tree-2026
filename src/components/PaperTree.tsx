@@ -288,40 +288,18 @@ export function PaperTree({ charms = [] }: PaperTreeProps) {
       <pointLight position={[0.9, 1.4, 0.9]} color="#ffd584" intensity={0.9} distance={3.5} />
       <pointLight position={[-0.8, 2.0, -0.7]} color="#ffd584" intensity={0.7} distance={3.2} />
 
-      {/* Spiral anchor slots: render plush DoodleCharms or empty thread loops */}
-      {(() => {
-        const totalSlots = Math.max(8, charms.length);
-        const charmBySlot = new Map(charms.map((c) => [c.slot_index, c]));
-
-        return Array.from({ length: totalSlots }, (_, slotIndex) => {
-          const slot = getTreeSlot(slotIndex, totalSlots);
-          const charm = charmBySlot.get(slotIndex);
-
-          if (charm) {
-            return (
-              <DoodleCharm
-                key={charm.id}
-                charm={charm}
-                position={slot.position}
-                angle={slot.angle}
-              />
-            );
-          }
-
-          return (
-            <group
-              key={`empty-${slotIndex}`}
-              position={slot.position}
-              rotation={[0, -slot.angle + Math.PI / 2, 0]}
-            >
-              <mesh position={[0, 0.035, 0]}>
-                <torusGeometry args={[0.028, 0.004, 8, 16]} />
-                <meshStandardMaterial color="#e8dcc8" roughness={0.95} />
-              </mesh>
-            </group>
-          );
-        });
-      })()}
+      {/* Render each charm together with its branch hook */}
+      {charms.map((charm) => {
+        const slot = getTreeSlot(charm.slot_index, totalSlots);
+        return (
+          <DoodleCharm
+            key={charm.id}
+            charm={charm}
+            position={slot.position}
+            angle={slot.angle}
+          />
+        );
+      })}
     </group>
   );
 }

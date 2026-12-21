@@ -9,6 +9,10 @@ create table if not exists public.charms (
   created_at timestamptz not null default now()
 );
 
+-- Grant table-level access to Supabase API roles (required alongside RLS)
+grant usage on schema public to anon, authenticated;
+grant select, insert on table public.charms to anon, authenticated;
+
 -- Enable Row Level Security
 alter table public.charms enable row level security;
 
