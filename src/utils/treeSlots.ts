@@ -2,70 +2,47 @@ export interface TreeAnchorSlot {
   index: number;
   position: [number, number, number];
   angle: number;
-  /** Extra outward drape distance so the charm rests outside lower boughs */
-  outwardDrape: number;
 }
 
-interface TierCone {
-  yBottom: number;
-  yTop: number;
-  rBottom: number;
-  rTop: number;
+interface TierRim {
+  y: number;
+  radius: number;
 }
 
-// Mirrors TIER_SPECS in PaperTree.tsx so slot placement matches actual paper boughs
-const TIER_CONES: TierCone[] = [
-  { yBottom: 0.36, yTop: 1.08, rBottom: 1.32, rTop: 0.42 },
-  { yBottom: 0.84, yTop: 1.52, rBottom: 1.12, rTop: 0.34 },
-  { yBottom: 1.3, yTop: 1.94, rBottom: 0.92, rTop: 0.27 },
-  { yBottom: 1.75, yTop: 2.33, rBottom: 0.72, rTop: 0.2 },
-  { yBottom: 2.16, yTop: 2.72, rBottom: 0.5, rTop: 0.05 },
+// Outer bottom-rim anchor rings matching the 5 cardstock tiers in PaperTree.tsx
+// Hooks are tucked slightly inside each paper rim so they never float in mid-air.
+const TIER_RIMS: TierRim[] = [
+  { y: 0.39, radius: 1.26 },
+  { y: 0.87, radius: 1.06 },
+  { y: 1.33, radius: 0.87 },
+  { y: 1.78, radius: 0.67 },
+  { y: 2.19, radius: 0.46 },
 ];
 
-function getTreeSurfaceRadius(y: number): number {
-  let maxR = 0.22;
-  for (const tier of TIER_CONES) {
-    if (y >= tier.yBottom && y <= tier.yTop) {
-      const t = (y - tier.yBottom) / (tier.yTop - tier.yBottom);
-      const r = tier.rBottom + (tier.rTop - tier.rBottom) * t;
-      if (r > maxR) maxR = r;
-    }
-  }
-  return maxR;
-}
-
 /**
- * Deterministic spiral anchor slots evenly distributed vertically along the tree.
- * The hook tucks right into the paper bough at `y`, while `outwardDrape` ensures
- * the hanging felt charm rests cleanly in front of the lower boughs.
+ * Deterministic spiral anchor slots tucked into the outer cardstock bough rims.
  */
 export function getTreeSlot(index: number, totalSlots = 8): TreeAnchorSlot {
   const safeTotal = Math.max(totalSlots, 8);
-  const t = (index + 0.5) / safeTotal; // Evenly spaced 0 -> 1
+  // Distribute slots across the 5 tier rims from bottom to top
+  const tierPos = (index / safeTotal) * (TIER_RIMS.length - 0.15);
+  const tierIdx = Math.min(TIER_RIMS.length - 1, Math.floor(tierPos));
+  const rim = TIER_RIMS[tierIdx];
 
-  // Even vertical distribution from lower bough to upper bough
-  const y = 0.56 + t * 1.92;
+  // Slight vertical variation within the lower bough rim
+  const subOffset = (tierPos - tierIdx) * 0.08;
+  const y = rim.y + subOffset;
+  const radius = rim.radius - subOffset * 0.6;
 
-  // Anchor hook right at the paper surface at height y
-  const hookRadius = getTreeSurfaceRadius(y) - 0.01;
-
-  // Ensure the hanging charm (0.16 units below) clears the wider bough beneath it
-  const lowerSurfaceRadius = Math.max(
-    getTreeSurfaceRadius(y - 0.08),
-    getTreeSurfaceRadius(y - 0.16)
-  );
-  const outwardDrape = Math.max(0.06, lowerSurfaceRadius - hookRadius + 0.07);
-
-  // Golden-angle spiral for even horizontal distribution
+  // Golden-angle spiral so charms distribute evenly around the tree
   const angle = index * 2.399963 + 0.4;
-  const x = Math.cos(angle) * hookRadius;
-  const z = Math.sin(angle) * hookRadius;
+  const x = Math.cos(angle) * radius;
+  const z = Math.sin(angle) * radius;
 
   return {
     index,
     position: [x, y, z],
     angle,
-    outwardDrape,
   };
 }
 

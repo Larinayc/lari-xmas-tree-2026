@@ -262,7 +262,6 @@ export function PaperTree({ charms = SAMPLE_CHARMS }: PaperTreeProps) {
                 charm={charm}
                 position={slot.position}
                 angle={slot.angle}
-                outwardDrape={slot.outwardDrape}
               />
             );
           }

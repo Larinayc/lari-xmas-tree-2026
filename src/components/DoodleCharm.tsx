@@ -8,7 +8,6 @@ interface DoodleCharmProps {
   charm: CharmData;
   position: [number, number, number];
   angle: number;
-  outwardDrape?: number;
 }
 
 function createCharmShape(shapeType: CharmShape): THREE.Shape {
@@ -81,12 +80,7 @@ function getSharedFeltBump(): THREE.CanvasTexture {
   return sharedFeltBump;
 }
 
-export function DoodleCharm({
-  charm,
-  position,
-  angle,
-  outwardDrape = 0.08,
-}: DoodleCharmProps) {
+export function DoodleCharm({ charm, position, angle }: DoodleCharmProps) {
   const pendulumRef = useRef<THREE.Group>(null);
 
   const plushGeometry = useMemo(() => createPlushGeometry(charm.shape), [charm.shape]);
@@ -118,28 +112,24 @@ export function DoodleCharm({
     pendulumRef.current.rotation.y = Math.sin(t * 0.9 + phase) * 0.08;
   });
 
-  // Tilt thread slightly outward so the plush badge rests on top of the lower boughs
-  const drapeAngle = Math.atan2(outwardDrape, 0.15);
-
   return (
     <group position={position} rotation={[0, -angle + Math.PI / 2, 0]}>
-      {/* Branch anchor & thin thread loop tucked into the paper bough */}
-      <mesh position={[0, 0.02, 0]}>
-        <torusGeometry args={[0.026, 0.004, 8, 18]} />
+      {/* Branch anchor & thin thread loop */}
+      <mesh position={[0, 0.035, 0]}>
+        <torusGeometry args={[0.028, 0.004, 8, 18]} />
         <meshStandardMaterial color="#efe4d1" roughness={0.95} metalness={0} />
       </mesh>
 
       {/* Swinging pendulum group */}
       <group ref={pendulumRef} position={[0, 0.01, 0]}>
-        <group rotation={[drapeAngle, 0, 0]}>
-          {/* Thread stem connecting loop to charm */}
-          <mesh position={[0, -0.028, 0]}>
-            <cylinderGeometry args={[0.003, 0.003, 0.055, 6]} />
-            <meshStandardMaterial color="#efe4d1" roughness={0.95} />
-          </mesh>
+        {/* Vertical thread stem connecting loop to charm */}
+        <mesh position={[0, -0.022, 0]}>
+          <cylinderGeometry args={[0.003, 0.003, 0.045, 6]} />
+          <meshStandardMaterial color="#efe4d1" roughness={0.95} />
+        </mesh>
 
-          {/* Plush felt badge */}
-          <group position={[0, -0.155, 0]}>
+        {/* Plush felt badge */}
+        <group position={[0, -0.155, 0]}>
           <mesh geometry={plushGeometry} castShadow receiveShadow>
             <meshStandardMaterial
               color={charm.rim_color}
@@ -175,7 +165,6 @@ export function DoodleCharm({
               depthWrite={false}
             />
           </mesh>
-        </group>
         </group>
       </group>
     </group>
