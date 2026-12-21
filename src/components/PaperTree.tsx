@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { createCardboardTexture, createPaperFiberTexture } from '../utils/paperTextures';
@@ -151,20 +151,11 @@ interface FairyLightSpec {
   phase: number;
 }
 
-const SAMPLE_CHARMS: CharmData[] = [
-  { id: 'sample-0', author_name: 'Lari', shape: 'circle', rim_color: '#b94138', image_data: 'sample:snowflake', slot_index: 0 },
-  { id: 'sample-1', author_name: 'Momo', shape: 'star', rim_color: '#d99a3c', image_data: 'sample:smile', slot_index: 1 },
-  { id: 'sample-2', author_name: 'Pip', shape: 'heart', rim_color: '#c9564e', image_data: 'sample:heart', slot_index: 2 },
-  { id: 'sample-3', author_name: 'Nori', shape: 'scalloped', rim_color: '#467058', image_data: 'sample:candy', slot_index: 3 },
-  { id: 'sample-4', author_name: 'Sora', shape: 'circle', rim_color: '#3c5e73', image_data: 'sample:tree', slot_index: 4 },
-  { id: 'sample-5', author_name: 'Kiki', shape: 'scalloped', rim_color: '#9e5063', image_data: 'sample:snowflake', slot_index: 5 },
-];
-
 interface PaperTreeProps {
   charms?: CharmData[];
 }
 
-export function PaperTree({ charms = SAMPLE_CHARMS }: PaperTreeProps) {
+export function PaperTree({ charms = [] }: PaperTreeProps) {
   const treeGroupRef = useRef<THREE.Group>(null);
 
   const paperBump = useMemo(() => createPaperFiberTexture(256), []);
@@ -188,6 +179,12 @@ export function PaperTree({ charms = SAMPLE_CHARMS }: PaperTreeProps) {
     () => TIER_SPECS.map((tier) => createDeckleConeGeometry(tier, charmPockets)),
     [charmPockets]
   );
+
+  useEffect(() => {
+    return () => {
+      tierGeometries.forEach((geom) => geom.dispose());
+    };
+  }, [tierGeometries]);
 
   const fairyLights = useMemo<FairyLightSpec[]>(() => {
     const count = 18;

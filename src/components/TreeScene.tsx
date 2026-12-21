@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Canvas, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
+import type { CharmData } from '../types/charm';
 import { PaperTree } from './PaperTree';
 
 /**
@@ -37,7 +38,11 @@ function ResponsiveCamera() {
   return null;
 }
 
-export function TreeScene() {
+interface TreeSceneProps {
+  charms: CharmData[];
+}
+
+export function TreeScene({ charms }: TreeSceneProps) {
   return (
     <Canvas
       shadows
@@ -72,7 +77,7 @@ export function TreeScene() {
         <shadowMaterial transparent opacity={0.14} />
       </mesh>
 
-      <PaperTree />
+      <PaperTree charms={charms} />
     </Canvas>
   );
 }
