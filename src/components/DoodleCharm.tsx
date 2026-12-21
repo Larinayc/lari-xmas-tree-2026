@@ -107,8 +107,9 @@ export function DoodleCharm({ charm, position, angle }: DoodleCharmProps) {
     if (!pendulumRef.current) return;
     const t = clock.getElapsedTime();
     const phase = charm.slot_index * 1.15;
-    pendulumRef.current.rotation.z = Math.sin(t * 1.35 + phase) * 0.055;
-    pendulumRef.current.rotation.x = Math.cos(t * 1.05 + phase) * 0.035;
+    pendulumRef.current.rotation.z = Math.sin(t * 1.55 + phase) * 0.13;
+    pendulumRef.current.rotation.x = Math.cos(t * 1.2 + phase) * 0.085;
+    pendulumRef.current.rotation.y = Math.sin(t * 0.9 + phase) * 0.08;
   });
 
   return (
