@@ -1,15 +1,53 @@
-import { Canvas } from '@react-three/fiber';
+import { useEffect } from 'react';
+import { Canvas, useThree } from '@react-three/fiber';
+import * as THREE from 'three';
 import { PaperTree } from './PaperTree';
+
+/**
+ * Keeps the tree framed across desktop and mobile viewports:
+ * - Tree bottom sits ~1/5 (20%) from the bottom of the viewport
+ * - Leaves ~16% breathing room above the star topper
+ * - Pulls back automatically on narrow/portrait screens so boughs never clip horizontally
+ */
+function ResponsiveCamera() {
+  const { camera, size } = useThree();
+
+  useEffect(() => {
+    const persp = camera as THREE.PerspectiveCamera;
+    const aspect = size.width / Math.max(size.height, 1);
+    const fovRad = THREE.MathUtils.degToRad(persp.fov);
+    const tanHalfFov = Math.tan(fovRad / 2);
+
+    // Tree spans y in [-0.05, 3.07] (height ~3.12)
+    // Target visible height = 4.85 -> 20% below (-1.02) and 16% above (3.83)
+    const targetCenterY = 1.4;
+    const visibleHeight = 4.85;
+    const zForHeight = visibleHeight / 2 / tanHalfFov;
+
+    // Ensure bottom tier (diameter ~2.64) fits comfortably on narrow screens
+    const minVisibleWidth = 3.4;
+    const zForWidth = minVisibleWidth / 2 / (tanHalfFov * aspect);
+
+    const z = Math.max(zForHeight, zForWidth);
+    persp.position.set(0, targetCenterY, z);
+    persp.lookAt(0, targetCenterY, 0);
+    persp.updateProjectionMatrix();
+  }, [camera, size.width, size.height]);
+
+  return null;
+}
 
 export function TreeScene() {
   return (
     <Canvas
       shadows
       dpr={[1, 2]}
-      camera={{ position: [0, 1.55, 5.1], fov: 38 }}
+      camera={{ position: [0, 1.4, 7.05], fov: 38 }}
       gl={{ alpha: true, antialias: true }}
       className="h-full w-full"
     >
+      <ResponsiveCamera />
+
       {/* Soft natural craft lighting */}
       <hemisphereLight args={['#fff9eb', '#d2b48c', 0.85]} />
       <directionalLight
