@@ -3,6 +3,7 @@ import { Canvas, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { CharmData } from '../types/charm';
 import { PaperTree } from './PaperTree';
+import { Snowfall } from './Snowfall';
 
 /**
  * Keeps the tree framed across desktop and mobile viewports:
@@ -78,6 +79,7 @@ export function TreeScene({ charms, onSelectCharm }: TreeSceneProps) {
         <shadowMaterial transparent opacity={0.14} />
       </mesh>
 
+      <Snowfall />
       <PaperTree charms={charms} onSelectCharm={onSelectCharm} />
     </Canvas>
   );

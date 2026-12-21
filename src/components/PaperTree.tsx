@@ -259,35 +259,52 @@ export function PaperTree({ charms = [], onSelectCharm }: PaperTreeProps) {
         </group>
       ))}
 
-      {/* Paper star topper + tiny kraft dowel */}
+      {/* Paper star topper + tiny kraft dowel + warm glow */}
       <mesh position={[0, 2.75, 0]} castShadow>
         <cylinderGeometry args={[0.02, 0.02, 0.14, 10]} />
         <meshStandardMaterial color="#9c6b43" roughness={0.95} />
       </mesh>
-      <mesh geometry={starGeometry} position={[0, 2.9, 0]} castShadow>
-        <meshStandardMaterial
-          color="#e5aa4c"
-          roughness={0.88}
-          metalness={0}
-          bumpMap={paperBump}
-          bumpScale={0.01}
-        />
-      </mesh>
-
-      {/* Warm fairy lights */}
-      {fairyLights.map((light, idx) => (
-        <mesh key={idx} position={light.position}>
-          <sphereGeometry args={[0.032, 10, 10]} />
+      <group position={[0, 2.9, 0]}>
+        <mesh geometry={starGeometry} castShadow>
           <meshStandardMaterial
-            color="#fff3cc"
-            emissive="#ffca66"
-            emissiveIntensity={1.5}
-            roughness={0.4}
+            color="#f0b854"
+            emissive="#f5b841"
+            emissiveIntensity={0.65}
+            roughness={0.82}
+            metalness={0}
+            bumpMap={paperBump}
+            bumpScale={0.01}
+            toneMapped={false}
           />
         </mesh>
+        <mesh>
+          <sphereGeometry args={[0.28, 16, 16]} />
+          <meshBasicMaterial color="#ffe394" transparent opacity={0.22} depthWrite={false} />
+        </mesh>
+        <pointLight position={[0, 0, 0.12]} color="#ffd982" intensity={1.1} distance={2.4} />
+      </group>
+
+      {/* Warm glowing fairy lights */}
+      {fairyLights.map((light, idx) => (
+        <group key={idx} position={light.position}>
+          <mesh>
+            <sphereGeometry args={[0.032, 10, 10]} />
+            <meshStandardMaterial
+              color="#fff6d6"
+              emissive="#ffcc66"
+              emissiveIntensity={2.2}
+              roughness={0.35}
+              toneMapped={false}
+            />
+          </mesh>
+          <mesh>
+            <sphereGeometry args={[0.062, 10, 10]} />
+            <meshBasicMaterial color="#ffe29a" transparent opacity={0.28} depthWrite={false} />
+          </mesh>
+        </group>
       ))}
-      <pointLight position={[0.9, 1.4, 0.9]} color="#ffd584" intensity={0.9} distance={3.5} />
-      <pointLight position={[-0.8, 2.0, -0.7]} color="#ffd584" intensity={0.7} distance={3.2} />
+      <pointLight position={[0.9, 1.4, 0.9]} color="#ffd584" intensity={1.1} distance={3.8} />
+      <pointLight position={[-0.8, 2.0, -0.7]} color="#ffd584" intensity={0.85} distance={3.5} />
 
       {/* Render each charm together with its branch hook */}
       {charms.map((charm) => {
