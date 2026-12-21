@@ -19,18 +19,21 @@ const TIER_RIMS: TierRim[] = [
   { y: 2.19, radius: 0.46 },
 ];
 
+// Interleaved tier order so even 2-5 charms spread fairly across the whole tree
+// instead of filling the bottom tier first.
+const TIER_ORDER = [2, 0, 3, 1, 4];
+
 /**
- * Deterministic spiral anchor slots tucked into the outer cardstock bough rims.
+ * Deterministic spiral anchor slots tucked into the outer cardstock bough rims,
+ * distributed evenly across all 5 tiers from the very first charm.
  */
-export function getTreeSlot(index: number, totalSlots = 8): TreeAnchorSlot {
-  const safeTotal = Math.max(totalSlots, 8);
-  // Distribute slots across the 5 tier rims from bottom to top
-  const tierPos = (index / safeTotal) * (TIER_RIMS.length - 0.15);
-  const tierIdx = Math.min(TIER_RIMS.length - 1, Math.floor(tierPos));
+export function getTreeSlot(index: number, _totalSlots = 8): TreeAnchorSlot {
+  const tierIdx = TIER_ORDER[index % TIER_ORDER.length];
+  const round = Math.floor(index / TIER_ORDER.length);
   const rim = TIER_RIMS[tierIdx];
 
-  // Slight vertical variation within the lower bough rim
-  const subOffset = (tierPos - tierIdx) * 0.08;
+  // Slight vertical variation on subsequent rounds around the same tier
+  const subOffset = (round % 2) * 0.04;
   const y = rim.y + subOffset;
   const radius = rim.radius - subOffset * 0.6;
 
