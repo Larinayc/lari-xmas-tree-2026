@@ -40,9 +40,10 @@ function ResponsiveCamera() {
 
 interface TreeSceneProps {
   charms: CharmData[];
+  onSelectCharm?: (charm: CharmData) => void;
 }
 
-export function TreeScene({ charms }: TreeSceneProps) {
+export function TreeScene({ charms, onSelectCharm }: TreeSceneProps) {
   return (
     <Canvas
       shadows
@@ -77,7 +78,7 @@ export function TreeScene({ charms }: TreeSceneProps) {
         <shadowMaterial transparent opacity={0.14} />
       </mesh>
 
-      <PaperTree charms={charms} />
+      <PaperTree charms={charms} onSelectCharm={onSelectCharm} />
     </Canvas>
   );
 }

@@ -153,9 +153,10 @@ interface FairyLightSpec {
 
 interface PaperTreeProps {
   charms?: CharmData[];
+  onSelectCharm?: (charm: CharmData) => void;
 }
 
-export function PaperTree({ charms = [] }: PaperTreeProps) {
+export function PaperTree({ charms = [], onSelectCharm }: PaperTreeProps) {
   const treeGroupRef = useRef<THREE.Group>(null);
 
   const paperBump = useMemo(() => createPaperFiberTexture(256), []);
@@ -297,6 +298,7 @@ export function PaperTree({ charms = [] }: PaperTreeProps) {
             charm={charm}
             position={slot.position}
             angle={slot.angle}
+            onSelect={onSelectCharm}
           />
         );
       })}

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Check, Plus, Share2 } from 'lucide-react';
+import { CharmDetailModal } from './components/CharmDetailModal';
 import { DoodleModal, type DoodleSubmitPayload } from './components/DoodleModal';
 import { TreeScene } from './components/TreeScene';
 import { createCharm, fetchCharms, getNextOpenSlotIndex } from './lib/charmsApi';
@@ -10,6 +11,7 @@ export function App() {
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
+  const [selectedCharm, setSelectedCharm] = useState<CharmData | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -116,7 +118,7 @@ export function App() {
 
       {/* 3D Canvas */}
       <main className="h-full w-full">
-        <TreeScene charms={charms} />
+        <TreeScene charms={charms} onSelectCharm={setSelectedCharm} />
       </main>
 
       {/* Bottom CTA */}
@@ -141,6 +143,12 @@ export function App() {
         errorMessage={submitError}
         onClose={() => setIsModalOpen(false)}
         onSubmit={handleCreateCharm}
+      />
+
+      {/* Charm Detail Modal (enlarged spinning 3D charm + 2D doodle + metadata) */}
+      <CharmDetailModal
+        charm={selectedCharm}
+        onClose={() => setSelectedCharm(null)}
       />
     </div>
   );

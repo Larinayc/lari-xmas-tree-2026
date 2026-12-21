@@ -8,6 +8,7 @@ interface DoodleCharmProps {
   charm: CharmData;
   position: [number, number, number];
   angle: number;
+  onSelect?: (charm: CharmData) => void;
 }
 
 function createCharmShape(shapeType: CharmShape): THREE.Shape {
@@ -57,7 +58,7 @@ function createCharmShape(shapeType: CharmShape): THREE.Shape {
   return shape;
 }
 
-function createPlushGeometry(shapeType: CharmShape): THREE.ExtrudeGeometry {
+export function createPlushGeometry(shapeType: CharmShape): THREE.ExtrudeGeometry {
   const shape = createCharmShape(shapeType);
   const geom = new THREE.ExtrudeGeometry(shape, {
     depth: 0.032,
@@ -73,14 +74,14 @@ function createPlushGeometry(shapeType: CharmShape): THREE.ExtrudeGeometry {
 
 // Shared felt bump texture across all charms
 let sharedFeltBump: THREE.CanvasTexture | null = null;
-function getSharedFeltBump(): THREE.CanvasTexture {
+export function getSharedFeltBump(): THREE.CanvasTexture {
   if (!sharedFeltBump) {
     sharedFeltBump = createFeltFabricTexture(256);
   }
   return sharedFeltBump;
 }
 
-export function DoodleCharm({ charm, position, angle }: DoodleCharmProps) {
+export function DoodleCharm({ charm, position, angle, onSelect }: DoodleCharmProps) {
   const pendulumRef = useRef<THREE.Group>(null);
 
   const plushGeometry = useMemo(() => createPlushGeometry(charm.shape), [charm.shape]);
@@ -128,8 +129,21 @@ export function DoodleCharm({ charm, position, angle }: DoodleCharmProps) {
           <meshStandardMaterial color="#efe4d1" roughness={0.95} />
         </mesh>
 
-        {/* Plush felt badge */}
-        <group position={[0, -0.155, 0]}>
+        {/* Plush felt badge (clickable) */}
+        <group
+          position={[0, -0.155, 0]}
+          onClick={(e) => {
+            e.stopPropagation();
+            onSelect?.(charm);
+          }}
+          onPointerOver={(e) => {
+            e.stopPropagation();
+            if (onSelect) document.body.style.cursor = 'pointer';
+          }}
+          onPointerOut={() => {
+            document.body.style.cursor = 'auto';
+          }}
+        >
           <mesh geometry={plushGeometry} castShadow receiveShadow>
             <meshStandardMaterial
               color={charm.rim_color}
