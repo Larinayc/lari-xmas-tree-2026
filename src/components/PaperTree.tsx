@@ -27,16 +27,16 @@ const TIER_SPECS: TierSpec[] = [
 ];
 
 /**
- * Builds a hand-cut, deckle-edged paper cone with subtle scissor-snip scallops.
+ * Builds a hand-cut, deckle-edged paper cone with subtle scissor-snip scallops
+ * and carved-in pockets wherever a hanging charm sits so charms are fully exposed.
  */
 function createDeckleConeGeometry(
-  radiusTop: number,
-  radiusBottom: number,
-  height: number,
-  seed: number
+  tier: TierSpec,
+  charmPockets: THREE.Vector3[]
 ): THREE.BufferGeometry {
-  const radialSegments = 48;
-  const heightSegments = 4;
+  const { radiusTop, radiusBottom, height, seed } = tier;
+  const radialSegments = 72;
+  const heightSegments = 14;
   const geom = new THREE.CylinderGeometry(
     radiusTop,
     radiusBottom,
@@ -46,11 +46,16 @@ function createDeckleConeGeometry(
     false
   );
 
+  const tierEuler = new THREE.Euler(tier.tiltX, tier.rotY, tier.tiltZ);
+  const treePt = new THREE.Vector3();
+  const pocketRadius = 0.27;
+  const maxIndent = 0.26;
+
   const pos = geom.attributes.position;
   for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i);
-    const y = pos.getY(i);
-    const z = pos.getZ(i);
+    let x = pos.getX(i);
+    let y = pos.getY(i);
+    let z = pos.getZ(i);
     const r = Math.hypot(x, z);
 
     if (r > 0.001) {
@@ -67,7 +72,37 @@ function createDeckleConeGeometry(
       const scale = 1 + snip * rimWeight;
       const verticalJiggle = Math.sin(angle * 9 + seed) * 0.018 * rimWeight;
 
-      pos.setXYZ(i, x * scale, y + verticalJiggle, z * scale);
+      x *= scale;
+      y += verticalJiggle;
+      z *= scale;
+
+      // Subtract / push paper inward where a charm hangs
+      if (charmPockets.length > 0) {
+        treePt.set(x, y, z).applyEuler(tierEuler);
+        treePt.y += tier.y;
+
+        let strongestIndent = 0;
+        for (const pocket of charmPockets) {
+          const d = treePt.distanceTo(pocket);
+          if (d < pocketRadius) {
+            const falloff = 0.5 * (1 + Math.cos((d / pocketRadius) * Math.PI));
+            const indent = maxIndent * falloff;
+            if (indent > strongestIndent) {
+              strongestIndent = indent;
+            }
+          }
+        }
+
+        if (strongestIndent > 0) {
+          const currentR = Math.hypot(x, z);
+          const targetR = Math.max(0.06, currentR - strongestIndent);
+          const ratio = targetR / currentR;
+          x *= ratio;
+          z *= ratio;
+        }
+      }
+
+      pos.setXYZ(i, x, y, z);
     }
   }
 
@@ -136,12 +171,22 @@ export function PaperTree({ charms = SAMPLE_CHARMS }: PaperTreeProps) {
   const cardboardBump = useMemo(() => createCardboardTexture(256), []);
   const starGeometry = useMemo(() => createPaperStarGeometry(), []);
 
+  const totalSlots = Math.max(8, charms.length);
+
+  const charmPockets = useMemo(() => {
+    return charms.map((charm) => {
+      const slot = getTreeSlot(charm.slot_index, totalSlots);
+      return new THREE.Vector3(
+        slot.position[0],
+        slot.position[1] - 0.145,
+        slot.position[2]
+      );
+    });
+  }, [charms, totalSlots]);
+
   const tierGeometries = useMemo(
-    () =>
-      TIER_SPECS.map((tier) =>
-        createDeckleConeGeometry(tier.radiusTop, tier.radiusBottom, tier.height, tier.seed)
-      ),
-    []
+    () => TIER_SPECS.map((tier) => createDeckleConeGeometry(tier, charmPockets)),
+    [charmPockets]
   );
 
   const fairyLights = useMemo<FairyLightSpec[]>(() => {
@@ -200,7 +245,7 @@ export function PaperTree({ charms = SAMPLE_CHARMS }: PaperTreeProps) {
         >
           {/* Subtle glue-layer shadow under each cardstock tier */}
           <mesh position={[0, -tier.height / 2 + 0.01, 0]} rotation={[Math.PI / 2, 0, 0]}>
-            <circleGeometry args={[tier.radiusBottom * 0.93, 32]} />
+            <circleGeometry args={[tier.radiusBottom * 0.8, 32]} />
             <meshBasicMaterial color="#253b2b" transparent opacity={0.28} side={THREE.DoubleSide} />
           </mesh>
 
