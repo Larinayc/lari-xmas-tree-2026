@@ -3,6 +3,7 @@ import type { CharmData, CharmShape } from '../types/charm';
 
 export interface NewCharmInput {
   author_name: string;
+  message?: string;
   shape: CharmShape;
   rim_color: string;
   image_data: string;
@@ -17,7 +18,7 @@ export async function fetchCharms(): Promise<CharmData[]> {
 
   const { data, error } = await supabase
     .from('charms')
-    .select('id, author_name, shape, rim_color, image_data, slot_index, created_at')
+    .select('id, author_name, message, shape, rim_color, image_data, slot_index, created_at')
     .order('slot_index', { ascending: true })
     .order('created_at', { ascending: true });
 
@@ -38,12 +39,13 @@ export async function createCharm(input: NewCharmInput): Promise<CharmData> {
     .from('charms')
     .insert({
       author_name: input.author_name.trim() || 'Friend',
+      message: input.message?.trim() || null,
       shape: input.shape,
       rim_color: input.rim_color,
       image_data: input.image_data,
       slot_index: input.slot_index,
     })
-    .select('id, author_name, shape, rim_color, image_data, slot_index, created_at')
+    .select('id, author_name, message, shape, rim_color, image_data, slot_index, created_at')
     .single();
 
   if (error) {

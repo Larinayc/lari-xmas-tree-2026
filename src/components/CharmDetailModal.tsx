@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
-import { Calendar, User, X } from 'lucide-react';
+import { Calendar, MessageCircle, User, X } from 'lucide-react';
 import * as THREE from 'three';
 import type { CharmData } from '../types/charm';
 import { createEmbroideredTexture } from '../utils/feltTextures';
@@ -187,15 +187,23 @@ export function CharmDetailModal({ charm, onClose }: CharmDetailModalProps) {
 
             <div className="space-y-2 rounded-2xl border border-stone-300/70 bg-white/65 p-3.5 text-sm">
               <div className="flex items-center gap-2 text-stone-700">
-                <User className="h-4 w-4 text-stone-500" />
+                <User className="h-4 w-4 shrink-0 text-stone-500" />
                 <span className="text-xs font-medium text-stone-500">Creator:</span>
                 <span className="font-medium">{charm.author_name}</span>
               </div>
               <div className="flex items-center gap-2 text-stone-700">
-                <Calendar className="h-4 w-4 text-stone-500" />
+                <Calendar className="h-4 w-4 shrink-0 text-stone-500" />
                 <span className="text-xs font-medium text-stone-500">Created:</span>
                 <span className="text-xs">{formatCreatedAt(charm.created_at)}</span>
               </div>
+              {charm.message && (
+                <div className="flex items-start gap-2 pt-0.5 text-stone-700">
+                  <MessageCircle className="mt-0.5 h-4 w-4 shrink-0 text-stone-500" />
+                  <p className="text-xs italic leading-relaxed text-stone-700">
+                    “{charm.message}”
+                  </p>
+                </div>
+              )}
               <div className="flex items-center gap-2 pt-0.5 text-xs text-stone-600">
                 <span
                   className="inline-block h-3.5 w-3.5 rounded-full border border-stone-400/60"

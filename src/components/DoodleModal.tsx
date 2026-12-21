@@ -15,6 +15,7 @@ interface Stroke {
 
 export interface DoodleSubmitPayload {
   author_name: string;
+  message?: string;
   shape: CharmShape;
   rim_color: string;
   image_data: string;
@@ -68,6 +69,7 @@ export function DoodleModal({
   const [feltColor, setFeltColor] = useState(FELT_COLORS[0].hex);
   const [shape, setShape] = useState<CharmShape>('circle');
   const [authorName, setAuthorName] = useState('');
+  const [message, setMessage] = useState('');
   const [hasStrokes, setHasStrokes] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
 
@@ -114,6 +116,7 @@ export function DoodleModal({
     if (isOpen) {
       strokesRef.current = [];
       activeStrokeRef.current = null;
+      setMessage('');
       setHasStrokes(false);
       setLocalError(null);
       redrawCanvas();
@@ -184,6 +187,7 @@ export function DoodleModal({
 
     await onSubmit({
       author_name: authorName.trim() || 'Friend',
+      message: message.trim() || undefined,
       shape,
       rim_color: feltColor,
       image_data: imageData,
@@ -199,7 +203,7 @@ export function DoodleModal({
       aria-modal="true"
       aria-labelledby="doodle-modal-title"
     >
-      <div className="w-full max-w-md rounded-3xl border border-stone-300/80 bg-[#fbf5e6] p-5 text-stone-800 shadow-2xl">
+      <div className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-3xl border border-stone-300/80 bg-[#fbf5e6] p-5 text-stone-800 shadow-2xl">
         <div className="mb-3 flex items-center justify-between">
           <div>
             <h2 id="doodle-modal-title" className="text-lg font-semibold tracking-tight">
@@ -222,7 +226,7 @@ export function DoodleModal({
 
         <form onSubmit={handleSubmit} className="space-y-4">
           {/* Square 2D Drawing Canvas */}
-          <div className="relative mx-auto aspect-square w-full max-w-[280px]">
+          <div className="relative mx-auto aspect-square w-full max-w-[260px]">
             <div
               className="h-full w-full overflow-hidden rounded-2xl border-4 border-dashed border-amber-100/80 shadow-inner transition-colors"
               style={{ backgroundColor: feltColor }}
@@ -353,6 +357,22 @@ export function DoodleModal({
               onChange={(e) => setAuthorName(e.target.value)}
               placeholder="e.g. Lari"
               className="w-full rounded-xl border border-stone-300 bg-white/85 px-3 py-2 text-sm text-stone-800 placeholder:text-stone-400 focus:border-stone-600 focus:outline-none"
+            />
+          </div>
+
+          {/* Optional Holiday Message */}
+          <div>
+            <label htmlFor="charm-message" className="mb-1 block text-xs font-medium text-stone-600">
+              Message <span className="font-normal text-stone-400">(optional)</span>
+            </label>
+            <textarea
+              id="charm-message"
+              rows={2}
+              maxLength={140}
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              placeholder="Leave a little holiday note..."
+              className="w-full resize-none rounded-xl border border-stone-300 bg-white/85 px-3 py-2 text-sm text-stone-800 placeholder:text-stone-400 focus:border-stone-600 focus:outline-none"
             />
           </div>
 
