@@ -69,7 +69,7 @@ function hangHeads(getSurfaceRadius: SurfaceProbe): HungHead[] {
       lean > 0
         ? { y: place.y, radius: getSurfaceRadius(place.y, angle) }
         : findPaperEdge(getSurfaceRadius, place.y, angle);
-    const radius = paperRadius + 0.018;
+    const radius = paperRadius + 0.055;
     const hook = new THREE.Object3D();
     hook.rotation.order = 'YXZ';
     hook.position.set(Math.cos(angle) * radius, y, Math.sin(angle) * radius);

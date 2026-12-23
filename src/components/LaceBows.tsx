@@ -35,7 +35,7 @@ export function LaceBows({ getSurfaceRadius }: { getSurfaceRadius: SurfaceProbe 
     const bow = new THREE.Object3D();
     bow.rotation.order = 'YXZ';
     BOW_PLACES.forEach(({ y, angle, lean }, i) => {
-      const radius = getSurfaceRadius(y, angle) + 0.02;
+      const radius = getSurfaceRadius(y, angle) + 0.05;
       bow.position.set(Math.cos(angle) * radius, y, Math.sin(angle) * radius);
       bow.rotation.set(-lean, Math.PI / 2 - angle, Math.sin(i * 2.4) * 0.2);
       bow.updateMatrix();
