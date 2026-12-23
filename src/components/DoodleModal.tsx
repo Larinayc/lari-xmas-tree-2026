@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Circle, Flower2, Heart, RotateCcw, Star, Trash2, X } from 'lucide-react';
 import { MAX_MESSAGE_LENGTH, MAX_NAME_LENGTH } from '../lib/charmsApi';
 import type { CharmShape } from '../types/charm';
-import { GiftTagButton, WashiTape } from './Scrapbook';
+import { StitchedButton, WashiTape } from './Scrapbook';
 
 interface Point {
   x: number;
@@ -393,10 +393,10 @@ export function DoodleModal({
               </p>
             )}
 
-            <div className="flex justify-center pt-1">
-              <GiftTagButton type="submit" disabled={isSubmitting}>
+            <div className="flex justify-center pt-1 pb-1">
+              <StitchedButton type="submit" disabled={isSubmitting}>
                 {isSubmitting ? 'Hanging it up...' : 'Hang your charm'}
-              </GiftTagButton>
+              </StitchedButton>
             </div>
           </form>
         </div>

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Check, Share2 } from 'lucide-react';
 import { CharmDetailModal } from './components/CharmDetailModal';
 import { DoodleModal, type DoodleSubmitPayload } from './components/DoodleModal';
-import { GiftTagButton, WashiTape } from './components/Scrapbook';
+import { SnowyBunny, StitchedButton, WashiTape } from './components/Scrapbook';
 import { TreeScene } from './components/TreeScene';
 import {
   createCharm,
@@ -195,7 +195,7 @@ export function App() {
 
       {/* Bottom CTA */}
       <div className="pointer-events-none absolute inset-x-0 bottom-7 z-10 flex justify-center">
-        <GiftTagButton
+        <StitchedButton
           type="button"
           disabled={isTreeFull || isVisitorDone}
           onClick={() => {
@@ -205,7 +205,8 @@ export function App() {
           className="pointer-events-auto"
         >
           {addButtonLabel}
-        </GiftTagButton>
+          <SnowyBunny />
+        </StitchedButton>
       </div>
 
       {/* Friend Doodle Modal */}
