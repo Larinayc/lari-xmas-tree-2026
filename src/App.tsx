@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check, Plus, Share2 } from 'lucide-react';
+import { Check, Share2 } from 'lucide-react';
 import { CharmDetailModal } from './components/CharmDetailModal';
 import { DoodleModal, type DoodleSubmitPayload } from './components/DoodleModal';
+import { GiftTagButton, WashiTape } from './components/Scrapbook';
 import { TreeScene } from './components/TreeScene';
 import {
   createCharm,
@@ -137,48 +138,53 @@ export function App() {
     ? 'The tree is full'
     : isVisitorDone
       ? `You've hung ${MAX_CHARMS_PER_VISITOR} charms`
-      : 'Add your charm';
+      : 'Hang your charm';
 
-  const subtitle = isLoading
-    ? 'Loading charms...'
+  const description =
+    isTreeFull || isVisitorDone
+      ? 'Thank you for decorating my tree! Tap any charm to read its note.'
+      : 'Draw a little charm, sign your name and hang it on my tree. Tap any charm to read its note.';
+
+  const charmCount = isLoading
+    ? 'Unpacking the charms...'
     : loadError
-      ? 'Could not reach Supabase'
+      ? "The charms couldn't load. Please refresh the page."
       : charms.length === 0
-        ? 'Be the first to hang a felt charm!'
-        : `${charms.length} felt ${charms.length === 1 ? 'charm' : 'charms'} hung on the tree`;
+        ? 'Be the first to hang one!'
+        : `${charms.length} ${charms.length === 1 ? 'charm' : 'charms'} hung so far`;
 
   return (
     <div
       className="relative h-screen w-screen overflow-hidden select-none"
       style={{ background: SCENE_PALETTE.backdrop.edge }}
     >
-      {/* Header */}
-      <header className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-center justify-between px-6 py-5">
-        <div>
-          <h1 className="text-lg font-semibold tracking-tight text-amber-50">
-            Paper-Craft Charm Tree
-          </h1>
-          <p className="text-xs text-amber-100/80">{subtitle}</p>
-        </div>
+      {/* Stitching around the edge of the page */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-2 z-10 rounded-xl border-2 border-dashed border-paper/25 sm:inset-3"
+      />
 
-        <button
-          type="button"
-          onClick={handleCopyLink}
-          className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-stone-400/40 bg-amber-50/85 px-3.5 py-2 text-xs font-medium text-stone-700 shadow-sm backdrop-blur-xs transition hover:bg-amber-50"
-        >
-          {copied ? (
-            <>
-              <Check className="h-3.5 w-3.5 text-emerald-700" />
-              Copied!
-            </>
-          ) : (
-            <>
-              <Share2 className="h-3.5 w-3.5" />
-              Copy Link
-            </>
-          )}
-        </button>
+      {/* Title, on a torn piece of paper taped to the page */}
+      <header className="paper-shadow pointer-events-none absolute top-4 left-4 z-10 max-w-[calc(100%-2rem)] -rotate-1 sm:top-8 sm:left-8 sm:max-w-76 short:top-6 short:left-6 short:max-w-60">
+        <div className="torn-edge paper-grain bg-paper px-4 pt-3 pb-4 text-ink sm:px-6 sm:pt-7 sm:pb-7 short:px-4 short:pt-4 short:pb-5">
+          <h1 className="font-marker text-[clamp(1.2rem,6.6vw,2.4rem)] leading-tight sm:text-[2.4rem] sm:leading-[1.05] short:text-[1.8rem]">
+            Lari&rsquo;s 2026 <span className="whitespace-nowrap">Christmas Tree</span>
+          </h1>
+          <p className="mt-1 text-sm leading-snug sm:mt-3 sm:text-base short:mt-1.5 short:text-sm">{description}</p>
+          <p className="mt-1 text-sm leading-snug text-berry sm:mt-2 short:mt-1">{charmCount}</p>
+        </div>
+        <WashiTape className="-top-3 left-1/2 w-24 -translate-x-1/2 rotate-2 sm:w-28" />
       </header>
+
+      <button
+        type="button"
+        onClick={handleCopyLink}
+        aria-label={copied ? 'Link copied' : 'Copy link'}
+        className="paper-button absolute bottom-7 left-4 z-10 inline-flex h-10 min-w-10 items-center justify-center gap-1.5 rounded-full text-sm active:scale-95 sm:top-8 sm:right-6 sm:bottom-auto sm:left-auto sm:px-4"
+      >
+        {copied ? <Check className="h-4 w-4 text-pine" /> : <Share2 className="h-4 w-4" />}
+        <span className="hidden sm:inline">{copied ? 'Copied!' : 'Copy link'}</span>
+      </button>
 
       {/* 3D Canvas */}
       <main className="h-full w-full">
@@ -187,18 +193,17 @@ export function App() {
 
       {/* Bottom CTA */}
       <div className="pointer-events-none absolute inset-x-0 bottom-7 z-10 flex justify-center">
-        <button
+        <GiftTagButton
           type="button"
           disabled={isTreeFull || isVisitorDone}
           onClick={() => {
             setSubmitError(null);
             setIsModalOpen(true);
           }}
-          className="pointer-events-auto inline-flex items-center gap-2 rounded-full bg-stone-800 px-5 py-3 text-sm font-medium text-amber-50 shadow-lg transition hover:bg-stone-700 active:scale-95 disabled:pointer-events-none disabled:opacity-70"
+          className="pointer-events-auto"
         >
-          {!isTreeFull && !isVisitorDone && <Plus className="h-4 w-4" />}
           {addButtonLabel}
-        </button>
+        </GiftTagButton>
       </div>
 
       {/* Friend Doodle Modal */}
