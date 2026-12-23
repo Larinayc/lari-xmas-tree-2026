@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Share2 } from 'lucide-react';
 import { CharmDetailModal } from './components/CharmDetailModal';
 import { DoodleModal, type DoodleSubmitPayload } from './components/DoodleModal';
+import { MusicButton } from './components/MusicButton';
 import { SnowCap, StitchedButton, WashiTape } from './components/Scrapbook';
 import { StuffieGiftModal } from './components/StuffieGiftModal';
 import { TreeScene } from './components/TreeScene';
@@ -163,6 +164,7 @@ export function App() {
   const placedStuffies = isBeingThanked ? stuffies.filter((s) => s !== newStuffie) : stuffies;
 
   const isTreeFull = charms.length >= MAX_CHARMS;
+  const showsFindMyCharm = charms.some((charm) => myCharmIds.includes(charm.id));
   const isVisitorDone = myCharmIds.length >= MAX_CHARMS_PER_VISITOR;
   const addButtonLabel = isTreeFull
     ? 'The tree is full'
@@ -220,6 +222,11 @@ export function App() {
         {copied ? <Check className="h-4 w-4 text-pine" /> : <Share2 className="h-4 w-4" />}
         <span className="hidden sm:inline">{copied ? 'Copied!' : 'Copy link'}</span>
       </button>
+
+      {/* On phones it sits above "Copy link", and above "Find my charm" once that shows */}
+      <MusicButton
+        className={`absolute left-4 z-10 sm:top-20 sm:right-6 sm:bottom-auto sm:left-auto max-sm:short:bottom-7 max-sm:short:left-16 ${showsFindMyCharm ? 'bottom-36' : 'bottom-20'}`}
+      />
 
       {/* 3D Canvas */}
       <main className="h-full w-full">
