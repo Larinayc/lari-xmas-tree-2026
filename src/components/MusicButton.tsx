@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { Music, VolumeX } from 'lucide-react';
-// Made quieter than the original track, because iPhones ignore volume set from code
 import musicUrl from '../assets/christmas-piano.mp3';
 import { getSavedMusicOn, saveMusicOn } from '../lib/musicPreference';
 
-// Events that browsers accept as permission to play sound
-const GESTURES = ['pointerup', 'touchend', 'click', 'keydown'] as const;
+// The events iPhones accept as permission to play sound. A swipe doesn't count there, only a tap.
+const GESTURES = ['touchend', 'click', 'keydown'] as const;
+
+// Softer on computers. Phones play it at full level: their speakers are weak, and iPhones
+// ignore this setting anyway.
+const COMPUTER_VOLUME = 0.5;
 
 /**
  * Plays the background music on a loop, with a button to turn it off and on.
@@ -16,14 +19,23 @@ export function MusicButton({ className = '' }: { className?: string }) {
   const buttonRef = useRef<HTMLButtonElement>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
   const isWantedRef = useRef(getSavedMusicOn());
+  // Whether sound is really playing, not just asked for
+  const isPlayingRef = useRef(false);
   const [isPlaying, setIsPlaying] = useState(false);
+  const updateIsPlaying = (next: boolean) => {
+    isPlayingRef.current = next;
+    setIsPlaying(next);
+  };
 
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio) return;
+    if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+      audio.volume = COMPUTER_VOLUME;
+    }
 
     const playIfWanted = () => {
-      if (isWantedRef.current && audio.paused && !document.hidden) {
+      if (isWantedRef.current && !isPlayingRef.current && !document.hidden) {
         audio.play().catch(() => {
           // Sound isn't allowed yet, so the next tap tries again
         });
@@ -52,7 +64,7 @@ export function MusicButton({ className = '' }: { className?: string }) {
   const handleToggle = () => {
     const audio = audioRef.current;
     if (!audio) return;
-    const turnOn = audio.paused;
+    const turnOn = !isPlaying;
     isWantedRef.current = turnOn;
     saveMusicOn(turnOn);
     if (turnOn) audio.play().catch(() => {});
@@ -68,8 +80,8 @@ export function MusicButton({ className = '' }: { className?: string }) {
         src={musicUrl}
         loop
         preload="none"
-        onPlay={() => setIsPlaying(true)}
-        onPause={() => setIsPlaying(false)}
+        onPlaying={() => updateIsPlaying(true)}
+        onPause={() => updateIsPlaying(false)}
       />
       <button
         ref={buttonRef}
@@ -77,10 +89,11 @@ export function MusicButton({ className = '' }: { className?: string }) {
         onClick={handleToggle}
         aria-label={label}
         title={label}
-        className={`paper-button inline-flex h-10 min-w-10 items-center justify-center gap-1.5 rounded-full text-sm active:scale-95 sm:px-4 ${className}`}
+        className={`paper-button inline-flex h-10 min-w-10 items-center justify-center gap-1.5 rounded-full text-sm active:scale-95 sm:px-4 ${isPlaying ? '' : 'px-4 max-sm:short:px-0'} ${className}`}
       >
         {isPlaying ? <VolumeX className="h-4 w-4" /> : <Music className="h-4 w-4" />}
-        <span className="hidden sm:inline">{label}</span>
+        {/* Phones have room for the words only until the music plays */}
+        <span className={isPlaying ? 'hidden sm:inline' : 'max-sm:short:hidden'}>{label}</span>
       </button>
     </>
   );

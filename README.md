@@ -44,7 +44,7 @@ The database enforces the limits, so they hold even for someone who skips the ap
 
 **Remove a charm:** in the Supabase dashboard, open **Table Editor → charms**, tick the row, and delete it. It disappears from everyone's tree and its spot opens up again.
 
-**Change the music:** replace `src/assets/christmas-piano.mp3` with another MP3 of the same name. Keep it under about 2 MB and fairly quiet, because phones play it at full volume.
+**Change the music:** replace `src/assets/christmas-piano.mp3` with another MP3 of the same name. Keep it under about 2 MB. Computers play it at half volume, phones at full volume.
 
 ## Local Supabase CLI (Optional)
 
