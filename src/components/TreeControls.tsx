@@ -41,7 +41,7 @@ export const charmObjectName = (charmId: string) => `charm:${charmId}`;
 // On phones the title paper spans the top and the main button sits at the bottom
 const PHONE_MAX_WIDTH = 640;
 const PHONE_TITLE_HEIGHT = 210;
-const PHONE_BUTTON_HEIGHT = 108;
+const PHONE_BUTTON_HEIGHT = 96;
 
 /**
  * Distance and height that frame the whole tree across desktop and mobile viewports:

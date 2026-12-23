@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Share2 } from 'lucide-react';
 import { CharmDetailModal } from './components/CharmDetailModal';
 import { DoodleModal, type DoodleSubmitPayload } from './components/DoodleModal';
-import { SnowyBunny, StitchedButton, WashiTape } from './components/Scrapbook';
+import { SnowCap, StitchedButton, WashiTape } from './components/Scrapbook';
 import { StuffieGiftModal } from './components/StuffieGiftModal';
 import { TreeScene } from './components/TreeScene';
 import {
@@ -204,10 +204,7 @@ export function App() {
             Lari&rsquo;s 2026 <span className="whitespace-nowrap">Christmas Tree</span>
           </h1>
           <p className="mt-1 text-sm leading-snug max-[350px]:text-[0.8rem] sm:mt-3 sm:text-base short:mt-1 short:text-xs short:leading-snug">
-            {description}{' '}
-            <span className="font-marker text-[1.1em] leading-none whitespace-nowrap sm:mt-1 sm:block sm:leading-snug short:mt-0 short:inline">
-              Love, Lari
-            </span>
+            {description}
           </p>
           <p className="mt-1 text-sm leading-snug max-[350px]:text-[0.8rem] text-berry sm:mt-2 short:mt-1 short:text-xs short:leading-snug">{charmCount}</p>
         </div>
@@ -248,7 +245,7 @@ export function App() {
           className="pointer-events-auto"
         >
           {addButtonLabel}
-          <SnowyBunny />
+          <SnowCap />
         </StitchedButton>
       </div>
 
