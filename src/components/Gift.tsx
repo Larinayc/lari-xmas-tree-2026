@@ -11,13 +11,15 @@ export interface GiftSpec {
   paper: string;
   ink: string;
   ribbon: string;
+  /** Leaves the bow off, for a gift with another one stacked on it */
+  flatTop?: boolean;
+  /** Tipped over onto its side */
+  onSide?: boolean;
 }
 
 /** Side of the square of wrapping paper that the texture covers */
 const PAPER_SPAN = 0.42;
 const BOW_HEIGHT = 0.085;
-/** How far the bow rises above the lid */
-export const GIFT_BOW_RISE = 0.09;
 
 /** A box standing on y = 0, wrapped without stretching the pattern. */
 function createWrappedBox(width: number, height: number, depth: number): THREE.BufferGeometry {
@@ -43,7 +45,7 @@ function createWrappedBox(width: number, height: number, depth: number): THREE.B
   return paint(geom, '#ffffff');
 }
 
-function createGiftGeometries({ size: [width, height, depth], ribbon }: GiftSpec) {
+function createGiftGeometries({ size: [width, height, depth], ribbon, flatTop }: GiftSpec) {
   const lidHeight = height * 0.24;
   const boxHeight = height - lidHeight;
   const band = 0.045;
@@ -60,7 +62,7 @@ function createGiftGeometries({ size: [width, height, depth], ribbon }: GiftSpec
   };
 
   const bowSpec = { width: 0.19, height: BOW_HEIGHT, tailLength: 0.075, tailWidth: 0.032 };
-  const bows = [0.5, 0.5 + Math.PI / 2].map((turn) => {
+  const bows = (flatTop ? [] : [0.5, 0.5 + Math.PI / 2]).map((turn) => {
     const bow = createBowGeometry(bowSpec);
     return plain(bow.rotateY(turn).translate(0, lidHeight + BOW_HEIGHT / 2, 0));
   });
@@ -87,6 +89,7 @@ interface GiftProps {
  * group named `gift:<id>`, so a gift can later be made clickable and opened.
  */
 export function Gift({ gift, position, rotationY }: GiftProps) {
+  const [width, height] = gift.size;
   const { box, lid, boxHeight } = useMemo(() => createGiftGeometries(gift), [gift]);
   const material = useMemo(
     () =>
@@ -102,15 +105,20 @@ export function Gift({ gift, position, rotationY }: GiftProps) {
 
   return (
     <group name={`gift:${gift.id}`} position={position} rotation={[0, rotationY, 0]}>
-      <mesh name="box" geometry={box} material={material} castShadow receiveShadow />
-      <mesh
-        name="lid"
-        geometry={lid}
-        material={material}
-        position={[0, boxHeight, 0]}
-        castShadow
-        receiveShadow
-      />
+      <group
+        position={gift.onSide ? [-height / 2, width / 2, 0] : [0, 0, 0]}
+        rotation={[0, 0, gift.onSide ? -Math.PI / 2 : 0]}
+      >
+        <mesh name="box" geometry={box} material={material} castShadow receiveShadow />
+        <mesh
+          name="lid"
+          geometry={lid}
+          material={material}
+          position={[0, boxHeight, 0]}
+          castShadow
+          receiveShadow
+        />
+      </group>
     </group>
   );
 }
