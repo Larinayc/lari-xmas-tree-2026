@@ -20,16 +20,27 @@ const DESIGNS: StuffieDesign[] = [
 
 interface StuffiePlace {
   position: [number, number, number];
-  /** Angle around the trunk */
-  angle: number;
+  /** Applied in YXZ order: facing, then leaning back, then tipping sideways */
+  rotation: [number, number, number, 'YXZ'];
 }
 
-const PLACE_RADIUS = 1.03;
-
-// Gaps between the toys in GiftPile, one for each charm a visitor can hang
-const PLACES: StuffiePlace[] = [1.07, 2.0, 3.0].map((angle) => ({
-  angle,
-  position: [Math.cos(angle) * PLACE_RADIUS, TREE_FLOOR_Y, Math.sin(angle) * PLACE_RADIUS],
+// Scattered by hand through the gaps between the toys in GiftPile, one for each charm a
+// visitor can hang. Each is a different distance from the trunk and faces its own way.
+const PLACES: StuffiePlace[] = [
+  // Tucked in, slumped back against the gifts
+  { angle: 1.12, radius: 0.92, turn: 0.42, back: 0.16, tip: -0.07 },
+  // Furthest out, turned towards its neighbour
+  { angle: 2.03, radius: 1.08, turn: -0.5, back: 0, tip: 0.1 },
+  // Close to the trunk, flopping to one side
+  { angle: 2.97, radius: 0.86, turn: 0.6, back: 0.06, tip: 0.2 },
+].map(({ angle, radius, turn, back, tip }) => ({
+  // Tipping turns one side into the ground, so lift it back out
+  position: [
+    Math.cos(angle) * radius,
+    TREE_FLOOR_Y + Math.sin(Math.abs(tip)) * 0.07,
+    Math.sin(angle) * radius,
+  ],
+  rotation: [-back, Math.PI / 2 - angle + turn, tip, 'YXZ'],
 }));
 
 export interface GiftedStuffie {

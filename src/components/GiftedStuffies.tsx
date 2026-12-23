@@ -39,7 +39,7 @@ interface StuffieProps {
 function Stuffie({ stuffie, isLanding }: StuffieProps) {
   const groupRef = useRef<THREE.Group>(null);
   const elapsedRef = useRef(0);
-  const { position, angle } = stuffie.place;
+  const { position, rotation } = stuffie.place;
 
   useFrame((_, delta) => {
     const group = groupRef.current;
@@ -59,7 +59,7 @@ function Stuffie({ stuffie, isLanding }: StuffieProps) {
   });
 
   return (
-    <group position={position} rotation={[0, Math.PI / 2 - angle, 0]} scale={STUFFIE_SCALE}>
+    <group position={position} rotation={rotation} scale={STUFFIE_SCALE}>
       <group ref={groupRef}>
         <StuffieWithBow design={stuffie.design} />
       </group>
