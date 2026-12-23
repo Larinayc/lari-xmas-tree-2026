@@ -28,8 +28,7 @@ const FOCUS_GAP = 1.7;
 const MIN_POLAR = Math.PI * 0.3;
 const MAX_POLAR = Math.PI * 0.54;
 
-// Same pace as a 0.16 rad/s turntable (OrbitControls: speed 1 = one turn per minute)
-const SPIN_SPEED = (0.16 * 60) / (Math.PI * 2);
+const SPIN_SECONDS_PER_TURN = 80;
 const SPIN_RESUME_MS = 4000;
 
 export const charmObjectName = (charmId: string) => `charm:${charmId}`;
@@ -190,6 +189,9 @@ export function TreeControls({ ref }: { ref?: Ref<TreeControlsHandle> }) {
     }
 
     // Idle spin only in the full view, so a zoomed-in charm never drifts away
+    // OrbitControls turns a fixed step per frame (speed 1 = one turn per 3600 frames), so scale
+    // by the frame time to keep the same pace on every screen
+    controls.autoRotateSpeed = (3600 * Math.min(delta, 0.1)) / SPIN_SECONDS_PER_TURN;
     controls.autoRotate =
       !flightRef.current &&
       !isDraggingRef.current &&
@@ -201,7 +203,6 @@ export function TreeControls({ ref }: { ref?: Ref<TreeControlsHandle> }) {
   return (
     <OrbitControls
       ref={controlsRef}
-      autoRotateSpeed={SPIN_SPEED}
       zoomToCursor
       minDistance={MIN_DISTANCE}
       maxDistance={fitDistance}
