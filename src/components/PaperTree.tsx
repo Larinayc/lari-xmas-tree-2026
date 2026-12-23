@@ -1,5 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
-import { useFrame } from '@react-three/fiber';
+import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import { createCardboardTexture, createPaperFiberTexture } from '../utils/paperTextures';
 import { getTreeSlot } from '../utils/treeSlots';
@@ -120,7 +119,7 @@ function createPaperStarGeometry(): THREE.ExtrudeGeometry {
   const innerR = 0.095;
 
   for (let i = 0; i < points * 2; i++) {
-    const angle = (i * Math.PI) / points - Math.PI / 2;
+    const angle = (i * Math.PI) / points + Math.PI / 2;
     const isOuter = i % 2 === 0;
     // Slight hand-cut asymmetry
     const jitter = 1 + Math.sin(i * 2.7) * 0.045;
@@ -151,14 +150,46 @@ interface FairyLightSpec {
   phase: number;
 }
 
+const FAIRY_LIGHT_COUNT = 18;
+
+/**
+ * Winds fairy lights up the tree, resting each one on the paper it passes over.
+ * Casts a ray inward at each light's height so lights follow scallops and charm pockets.
+ */
+function createFairyLights(tierGeometries: THREE.BufferGeometry[]): FairyLightSpec[] {
+  const tierMeshes = TIER_SPECS.map((tier, idx) => {
+    const mesh = new THREE.Mesh(tierGeometries[idx]);
+    mesh.position.set(0, tier.y, 0);
+    mesh.rotation.set(tier.tiltX, tier.rotY, tier.tiltZ);
+    mesh.updateMatrixWorld();
+    return mesh;
+  });
+  const raycaster = new THREE.Raycaster();
+
+  return Array.from({ length: FAIRY_LIGHT_COUNT }, (_, i) => {
+    const t = i / (FAIRY_LIGHT_COUNT - 1);
+    const y = 0.52 + t * 2.02;
+    const angle = t * Math.PI * 5.5 + 0.2;
+    const outward = new THREE.Vector3(Math.cos(angle), 0, Math.sin(angle));
+
+    raycaster.set(outward.clone().multiplyScalar(2).setY(y), outward.clone().negate());
+    const hit = raycaster.intersectObjects(tierMeshes, false)[0];
+    const surfaceRadius = hit ? Math.hypot(hit.point.x, hit.point.z) : 0;
+    const radius = surfaceRadius + 0.012;
+
+    return {
+      position: [outward.x * radius, y, outward.z * radius],
+      phase: i * 0.65,
+    };
+  });
+}
+
 interface PaperTreeProps {
   charms?: CharmData[];
   onSelectCharm?: (charm: CharmData) => void;
 }
 
 export function PaperTree({ charms = [], onSelectCharm }: PaperTreeProps) {
-  const treeGroupRef = useRef<THREE.Group>(null);
-
   const paperBump = useMemo(() => createPaperFiberTexture(256), []);
   const cardboardBump = useMemo(() => createCardboardTexture(256), []);
   const starGeometry = useMemo(() => createPaperStarGeometry(), []);
@@ -187,29 +218,10 @@ export function PaperTree({ charms = [], onSelectCharm }: PaperTreeProps) {
     };
   }, [tierGeometries]);
 
-  const fairyLights = useMemo<FairyLightSpec[]>(() => {
-    const count = 18;
-    return Array.from({ length: count }, (_, i) => {
-      const t = i / (count - 1);
-      const y = 0.52 + t * 2.02;
-      const radius = 1.28 - t * 0.84;
-      const angle = t * Math.PI * 5.5 + 0.2;
-      return {
-        position: [Math.cos(angle) * radius, y, Math.sin(angle) * radius],
-        phase: i * 0.65,
-      };
-    });
-  }, []);
-
-  // Slow turntable Y-axis rotation (no React setState in useFrame)
-  useFrame((_, delta) => {
-    if (treeGroupRef.current) {
-      treeGroupRef.current.rotation.y += delta * 0.16;
-    }
-  });
+  const fairyLights = useMemo(() => createFairyLights(tierGeometries), [tierGeometries]);
 
   return (
-    <group ref={treeGroupRef} position={[0, -0.05, 0]}>
+    <group position={[0, -0.05, 0]}>
       {/* Corrugated cardboard coaster stand */}
       <mesh position={[0, 0.04, 0]} receiveShadow castShadow>
         <cylinderGeometry args={[0.92, 0.96, 0.08, 36]} />

@@ -3,6 +3,9 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { CharmData, CharmShape } from '../types/charm';
 import { createEmbroideredTexture, createFeltFabricTexture } from '../utils/feltTextures';
+import { charmObjectName } from './TreeControls';
+
+const MAX_CLICK_MOVE_PX = 8;
 
 interface DoodleCharmProps {
   charm: CharmData;
@@ -131,9 +134,12 @@ export function DoodleCharm({ charm, position, angle, onSelect }: DoodleCharmPro
 
         {/* Plush felt badge (clickable) */}
         <group
+          name={charmObjectName(charm.id)}
           position={[0, -0.155, 0]}
           onClick={(e) => {
             e.stopPropagation();
+            // Turning the tree with a drag that starts on a charm is not a click
+            if (e.delta > MAX_CLICK_MOVE_PX) return;
             onSelect?.(charm);
           }}
           onPointerOver={(e) => {
