@@ -31,7 +31,11 @@ export function FairyLights({ positions }: FairyLightsProps) {
 
   return (
     <>
-      <instancedMesh ref={bulbsRef} args={[undefined, undefined, positions.length]}>
+      <instancedMesh
+        ref={bulbsRef}
+        args={[undefined, undefined, positions.length]}
+        raycast={() => null}
+      >
         <sphereGeometry args={[0.022, 10, 10]} />
         <meshBasicMaterial color={SCENE_PALETTE.bulb} toneMapped={false} />
       </instancedMesh>

@@ -142,7 +142,7 @@ export function CharmDetailModal({ charm, onClose }: CharmDetailModalProps) {
 
           <div className="grid min-h-0 grid-cols-1 items-center gap-6 overflow-x-hidden overflow-y-auto overscroll-contain px-5 pt-3 pb-7 sm:grid-cols-[1.15fr_1fr] sm:gap-8 sm:px-7">
             {/* The spinning 3D charm, as a big photo print */}
-            <figure className="photo-print mx-auto w-full max-w-72 -rotate-1 p-3 pb-0 sm:max-w-none">
+            <figure className="photo-print mx-auto w-full max-w-72 min-w-0 -rotate-1 p-3 pb-0 sm:max-w-none">
               <div
                 className="aspect-square w-full overflow-hidden"
                 style={{
@@ -153,6 +153,9 @@ export function CharmDetailModal({ charm, onClose }: CharmDetailModalProps) {
                   dpr={[1, 2]}
                   camera={{ position: [0, 0.01, 0.68], fov: 36 }}
                   gl={{ alpha: true, antialias: true }}
+                  // Measure without the photo's tilt: the tilted size is larger, so the canvas and
+                  // the photo would keep stretching each other
+                  resize={{ offsetSize: true }}
                   className="h-full w-full"
                 >
                   <hemisphereLight args={['#fff9eb', '#d2b48c', 0.95]} />
