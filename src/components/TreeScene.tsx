@@ -4,6 +4,7 @@ import { Canvas, useFrame } from '@react-three/fiber';
 import { LocateFixed, Maximize, ZoomIn, ZoomOut } from 'lucide-react';
 import type * as THREE from 'three';
 import { SCENE_PALETTE } from '../theme/scenePalette';
+import { hideLoadingScreen } from '../lib/loadingScreen';
 import { getMyCharmIds } from '../lib/visitorCharms';
 import type { CharmData } from '../types/charm';
 import { Backdrop } from './Backdrop';
@@ -26,6 +27,19 @@ function FollowCamera({ children }: { children: ReactNode }) {
   });
 
   return <group ref={groupRef}>{children}</group>;
+}
+
+/** Reveals the page once the whole scene has been drawn for the first time. */
+function RevealWhenDrawn() {
+  const frameRef = useRef(0);
+
+  // This runs before each frame is drawn, so the second call means the first frame is on screen
+  useFrame(() => {
+    frameRef.current += 1;
+    if (frameRef.current === 2) hideLoadingScreen();
+  });
+
+  return null;
 }
 
 const GROUND_Y = TREE_FLOOR_Y - 0.055;
@@ -103,6 +117,7 @@ export function TreeScene({
         {/* If a phone can't keep up, draw fewer pixels rather than dropping frames */}
         <PerformanceMonitor onDecline={() => setMaxDpr((dpr) => Math.max(1, dpr - 0.5))} />
 
+        <RevealWhenDrawn />
         <Backdrop />
         <TreeControls ref={controlsRef} />
 

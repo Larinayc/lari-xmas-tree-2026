@@ -20,9 +20,88 @@
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="A snowy Christmas tree on a blue evening, hung with felt charms and bows, with gifts and stuffies underneath" />
     <meta name="twitter:card" content="summary_large_image" />
+    <!-- Loading screen: written into the page itself so it shows before any script or stylesheet arrives.
+         src/lib/loadingScreen.ts fades it out once the tree is drawn. Colours match src/theme/scenePalette.ts. -->
+    <style>
+      @font-face {
+        font-family: "Loading Mansalva";
+        font-display: block;
+        src: url("/node_modules/@fontsource/mansalva/files/mansalva-latin-400-normal.woff2") format("woff2");
+      }
+      html {
+        background: #232d4c;
+      }
+      #loading-screen {
+        position: fixed;
+        inset: 0;
+        z-index: 100;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        background:
+          linear-gradient(to bottom, transparent 62%, rgb(150 165 212 / 0.8) 69%, #c6d1ee 77%, #e3e9f8 100%),
+          radial-gradient(circle at 50% 45%, #6b7aa8 0%, #3d4a72 45%, #232d4c 100%);
+        transition: opacity 700ms ease;
+      }
+      #loading-screen.is-done {
+        opacity: 0;
+        pointer-events: none;
+      }
+      #loading-screen p {
+        position: relative;
+        z-index: 1;
+        margin: 0;
+        padding: 0 1.5rem;
+        color: #fff1dc;
+        font: 1.75rem/1.3 "Loading Mansalva", cursive;
+        text-align: center;
+        text-shadow: 0 1px 10px rgb(35 45 76 / 0.6);
+      }
+      /* Soft dots in a repeating tile, drifting down by exactly one tile so the loop has no seam */
+      #loading-screen::before,
+      #loading-screen::after {
+        content: "";
+        position: absolute;
+        inset: -460px 0 0;
+        background:
+          radial-gradient(circle at 12% 9%, #fff 0 2px, rgb(214 225 255 / 0.4) 3.6px, transparent 9px),
+          radial-gradient(circle at 58% 4%, #fff 0 1.2px, rgb(214 225 255 / 0.4) 2.2px, transparent 6px),
+          radial-gradient(circle at 83% 17%, #fff 0 1.6px, rgb(214 225 255 / 0.4) 2.9px, transparent 8px),
+          radial-gradient(circle at 34% 26%, #fff 0 1.2px, rgb(214 225 255 / 0.4) 2.2px, transparent 6px),
+          radial-gradient(circle at 69% 37%, #fff 0 2.6px, rgb(214 225 255 / 0.4) 4.7px, transparent 12px),
+          radial-gradient(circle at 9% 46%, #fff 0 1.4px, rgb(214 225 255 / 0.4) 2.5px, transparent 7px),
+          radial-gradient(circle at 47% 55%, #fff 0 1.8px, rgb(214 225 255 / 0.4) 3.2px, transparent 9px),
+          radial-gradient(circle at 91% 61%, #fff 0 1.2px, rgb(214 225 255 / 0.4) 2.2px, transparent 6px),
+          radial-gradient(circle at 24% 71%, #fff 0 2.4px, rgb(214 225 255 / 0.4) 4.3px, transparent 11px),
+          radial-gradient(circle at 62% 79%, #fff 0 1.2px, rgb(214 225 255 / 0.4) 2.2px, transparent 6px),
+          radial-gradient(circle at 80% 92%, #fff 0 1.8px, rgb(214 225 255 / 0.4) 3.2px, transparent 9px),
+          radial-gradient(circle at 40% 93%, #fff 0 1.3px, rgb(214 225 255 / 0.4) 2.3px, transparent 6px);
+        background-size: 390px 460px;
+        animation: loading-snow 16s linear infinite;
+      }
+      #loading-screen::after {
+        background-position: 170px 0;
+        background-size: 290px 460px;
+        opacity: 0.5;
+        animation-duration: 26s;
+      }
+      @keyframes loading-snow {
+        to {
+          transform: translateY(460px);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #loading-screen::before,
+        #loading-screen::after {
+          animation: none;
+        }
+      }
+    </style>
   </head>
   <body>
     <div id="root"></div>
+    <div id="loading-screen" role="status"><p>Fluffing the snow...</p></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
