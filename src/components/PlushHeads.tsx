@@ -1,10 +1,10 @@
 import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { createThreadBowGeometry, mergeParts } from '../utils/craftGeometry';
+import { createLaceBowGeometry, mergeParts } from '../utils/craftGeometry';
 import { createPlushHead, type PlushColors, type PlushHeadKind } from '../utils/plushGeometry';
 import { HEAD_PLACES, HEAD_WIDTH, type SurfaceProbe } from '../utils/treeTrimmings';
-import { ThreadLaceMaterial } from './LaceBows';
+import { LaceMaterial } from './LaceBows';
 import { PlushBodyMaterial, PlushPileMaterial } from './PlushMaterials';
 
 const HEADS: { kind: PlushHeadKind; colors: PlushColors }[] = [
@@ -106,7 +106,7 @@ export function PlushHeads({ getSurfaceRadius }: { getSurfaceRadius: SurfaceProb
 
   const animals = useMemo(() => HEADS.map(({ kind, colors }) => createPlushHead(kind, colors)), []);
   const hookGeometry = useMemo(() => createHookGeometry(), []);
-  const bowGeometry = useMemo(() => createThreadBowGeometry(WORN_BOW_WIDTH), []);
+  const bowGeometry = useMemo(() => createLaceBowGeometry(WORN_BOW_WIDTH), []);
   const heads = useMemo(() => hangHeads(getSurfaceRadius), [getSurfaceRadius]);
 
   const scratch = useMemo(
@@ -182,7 +182,7 @@ export function PlushHeads({ getSurfaceRadius }: { getSurfaceRadius: SurfaceProb
         <meshStandardMaterial color="#efe4d1" roughness={0.95} />
       </instancedMesh>
       <instancedMesh ref={bowsRef} args={[bowGeometry, undefined, BOW_COUNT]} frustumCulled={false}>
-        <ThreadLaceMaterial />
+        <LaceMaterial />
       </instancedMesh>
     </>
   );

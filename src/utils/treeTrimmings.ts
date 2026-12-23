@@ -59,5 +59,5 @@ function placeTrimmings(kind: 'b' | 'h', aboveRim: number, lean: number): Trimmi
   return [...onRims, ...onTop];
 }
 
-export const BOW_PLACES = placeTrimmings('b', 0.08, BOW_LEAN);
+export const BOW_PLACES = placeTrimmings('b', 0.1, BOW_LEAN);
 export const HEAD_PLACES = placeTrimmings('h', 0.02, 0);
