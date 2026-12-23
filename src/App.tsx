@@ -178,7 +178,7 @@ export function App() {
     ? 'The tree is full'
     : isVisitorDone
       ? `You've hung ${MAX_CHARMS_PER_VISITOR} charms`
-      : 'Hang your charm';
+      : 'Make your charm';
 
   const description =
     isTreeFull || isVisitorDone
