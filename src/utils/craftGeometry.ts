@@ -1,0 +1,130 @@
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+
+/** Merges parts that share the same attributes into one geometry, so they draw in one call. */
+export function mergeParts(parts: THREE.BufferGeometry[]): THREE.BufferGeometry {
+  const merged = mergeGeometries(parts);
+  parts.forEach((part) => part.dispose());
+  if (!merged) throw new Error('Decoration parts have mismatched attributes');
+  return merged;
+}
+
+/** Gives every vertex the same colour. */
+export function paint(geom: THREE.BufferGeometry, color: string): THREE.BufferGeometry {
+  const { r, g, b } = new THREE.Color(color);
+  const colors = new Float32Array(geom.attributes.position.count * 3);
+  for (let i = 0; i < colors.length; i += 3) {
+    colors.set([r, g, b], i);
+  }
+  geom.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  return geom;
+}
+
+/** Points every vertex at one spot of the texture. */
+export function pinUv(geom: THREE.BufferGeometry, u: number, v: number): THREE.BufferGeometry {
+  const uv = geom.attributes.uv;
+  for (let i = 0; i < uv.count; i++) {
+    uv.setXY(i, u, v);
+  }
+  return geom;
+}
+
+/**
+ * A ribbon laid along a path. `at` returns the ribbon's two edges at `t` (0 to 1).
+ * u runs along the ribbon (`repeat` times) and v runs across it.
+ */
+export function createRibbonStrip(
+  at: (t: number) => [THREE.Vector3, THREE.Vector3],
+  segments: number,
+  repeat = 1
+): THREE.BufferGeometry {
+  const positions: number[] = [];
+  const uvs: number[] = [];
+  const indices: number[] = [];
+  const rows = 4;
+
+  for (let i = 0; i <= segments; i++) {
+    const t = i / segments;
+    const [a, b] = at(t);
+    for (let j = 0; j <= rows; j++) {
+      const p = a.clone().lerp(b, j / rows);
+      positions.push(p.x, p.y, p.z);
+      uvs.push(t * repeat, j / rows);
+      if (i < segments && j < rows) {
+        const k = i * (rows + 1) + j;
+        indices.push(k, k + rows + 1, k + 1, k + 1, k + rows + 1, k + rows + 2);
+      }
+    }
+  }
+
+  const geom = new THREE.BufferGeometry();
+  geom.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geom.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geom.setIndex(indices);
+  geom.computeVertexNormals();
+  return geom;
+}
+
+interface BowSpec {
+  width: number;
+  height: number;
+  tailLength: number;
+  tailWidth: number;
+}
+
+/** A tied ribbon bow facing +z, with its knot at the origin. */
+export function createBowGeometry({
+  width,
+  height,
+  tailLength,
+  tailWidth,
+}: BowSpec): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = [];
+  const reach = width / 2;
+  const depth = height * 0.42;
+
+  for (const side of [-1, 1]) {
+    // Each loop goes out along the front, folds over, and returns along the back
+    parts.push(
+      createRibbonStrip(
+        (t) => {
+          const turn = t * Math.PI * 2;
+          const out = (1 - Math.cos(turn)) / 2;
+          const x = side * reach * Math.pow(out, 0.8);
+          const z = Math.sin(turn) * depth * (0.35 + 0.65 * out) + depth * 0.2;
+          const half = (height / 2) * (0.3 + 0.7 * Math.pow(out, 0.7));
+          const lift = height * 0.1 * out;
+          return [new THREE.Vector3(x, lift - half, z), new THREE.Vector3(x, lift + half, z)];
+        },
+        22,
+        5
+      )
+    );
+
+    parts.push(
+      createRibbonStrip(
+        (t) => {
+          const y = -t * tailLength;
+          const z = Math.sin(t * Math.PI * 2) * tailWidth * 0.15;
+          const x = side * tailWidth * (0.2 + 0.7 * t);
+          const half = (tailWidth / 2) * (0.55 + 0.45 * Math.min(1, t * 2.5));
+          // The outer corner hangs lower, like a slanted scissor cut
+          const slant = side * tailWidth * 0.3 * t;
+          return [
+            new THREE.Vector3(x - half, y + slant, z),
+            new THREE.Vector3(x + half, y - slant, z),
+          ];
+        },
+        12,
+        4
+      )
+    );
+  }
+
+  const knot = new THREE.SphereGeometry(height * 0.2, 12, 8);
+  knot.scale(0.85, 1.05, 0.8);
+  knot.translate(0, 0, depth * 0.45);
+  parts.push(pinUv(knot, 0.5, 0.5));
+
+  return mergeParts(parts);
+}
