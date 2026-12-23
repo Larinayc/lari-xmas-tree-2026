@@ -1,10 +1,21 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Check, Plus, Share2 } from 'lucide-react';
 import { CharmDetailModal } from './components/CharmDetailModal';
 import { DoodleModal, type DoodleSubmitPayload } from './components/DoodleModal';
 import { TreeScene } from './components/TreeScene';
-import { createCharm, fetchCharms, getNextOpenSlotIndex } from './lib/charmsApi';
+import {
+  createCharm,
+  MAX_CHARMS,
+  subscribeToCharms,
+  syncCharms,
+  TreeFullError,
+} from './lib/charmsApi';
+import { getMyCharmIds, MAX_CHARMS_PER_VISITOR, saveMyCharmIds } from './lib/visitorCharms';
 import type { CharmData } from './types/charm';
+
+function addCharm(charms: CharmData[], charm: CharmData): CharmData[] {
+  return charms.some((c) => c.id === charm.id) ? charms : [...charms, charm];
+}
 
 export function App() {
   const [charms, setCharms] = useState<CharmData[]>([]);
@@ -16,30 +27,71 @@ export function App() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [myCharmIds, setMyCharmIds] = useState(getMyCharmIds);
+
+  // The latest charms, readable from the live-update callbacks below
+  const charmsRef = useRef<CharmData[]>([]);
+  const updateCharms = (next: CharmData[]) => {
+    charmsRef.current = next;
+    setCharms(next);
+  };
 
   useEffect(() => {
     let cancelled = false;
+    let syncing = false;
+    let syncAgain = false;
 
-    fetchCharms()
-      .then((rows) => {
-        if (!cancelled) {
-          setCharms(rows);
+    const refresh = async () => {
+      if (syncing) {
+        syncAgain = true;
+        return;
+      }
+      syncing = true;
+      try {
+        do {
+          syncAgain = false;
+          const before = charmsRef.current;
+          const synced = await syncCharms(before);
+          if (cancelled) return;
+          if (charmsRef.current === before) {
+            updateCharms(synced);
+          } else {
+            // A live change arrived meanwhile: keep it, and check once more
+            updateCharms(synced.reduce(addCharm, charmsRef.current));
+            syncAgain = true;
+          }
           setLoadError(null);
-        }
-      })
-      .catch((err: unknown) => {
+        } while (syncAgain);
+      } catch (err: unknown) {
         if (!cancelled) {
           setLoadError(err instanceof Error ? err.message : 'Could not load charms');
         }
-      })
-      .finally(() => {
-        if (!cancelled) {
-          setIsLoading(false);
-        }
-      });
+      } finally {
+        syncing = false;
+        if (!cancelled) setIsLoading(false);
+      }
+    };
+
+    // Phones drop the live connection in the background, so catch up on return
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') void refresh();
+    };
+
+    void refresh();
+    const unsubscribe = subscribeToCharms({
+      onAdded: (charm) => updateCharms(addCharm(charmsRef.current, charm)),
+      onRemoved: (id) => {
+        updateCharms(charmsRef.current.filter((c) => c.id !== id));
+        setSelectedCharm((selected) => (selected?.id === id ? null : selected));
+      },
+      onConnected: () => void refresh(),
+    });
+    document.addEventListener('visibilitychange', handleVisibilityChange);
 
     return () => {
       cancelled = true;
+      unsubscribe();
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
   }, []);
 
@@ -58,19 +110,33 @@ export function App() {
     setSubmitError(null);
 
     try {
-      const nextSlot = getNextOpenSlotIndex(charms);
-      const created = await createCharm({
-        ...payload,
-        slot_index: nextSlot,
-      });
-      setCharms((prev) => [...prev, created]);
+      const created = await createCharm(payload);
+      // Read the saved ids again in case another tab hung a charm too, and save
+      // before the tree updates so it already knows this charm is the visitor's
+      const nextIds = [...new Set([...getMyCharmIds(), ...myCharmIds, created.id])];
+      saveMyCharmIds(nextIds);
+      setMyCharmIds(nextIds);
+      // Always a new list, even if the live update delivered this charm first, so
+      // the tree looks up the visitor's charms again
+      updateCharms([...addCharm(charmsRef.current, created)]);
       setIsModalOpen(false);
     } catch (err: unknown) {
       setSubmitError(err instanceof Error ? err.message : 'Failed to save charm');
+      if (err instanceof TreeFullError) {
+        syncCharms(charmsRef.current).then(updateCharms).catch(() => {});
+      }
     } finally {
       setIsSubmitting(false);
     }
   };
+
+  const isTreeFull = charms.length >= MAX_CHARMS;
+  const isVisitorDone = myCharmIds.length >= MAX_CHARMS_PER_VISITOR;
+  const addButtonLabel = isTreeFull
+    ? 'The tree is full'
+    : isVisitorDone
+      ? `You've hung all ${MAX_CHARMS_PER_VISITOR} of your charms`
+      : 'Add your charm';
 
   const subtitle = isLoading
     ? 'Loading charms...'
@@ -125,14 +191,15 @@ export function App() {
       <div className="pointer-events-none absolute inset-x-0 bottom-7 z-10 flex justify-center">
         <button
           type="button"
+          disabled={isTreeFull || isVisitorDone}
           onClick={() => {
             setSubmitError(null);
             setIsModalOpen(true);
           }}
-          className="pointer-events-auto inline-flex items-center gap-2 rounded-full bg-stone-800 px-5 py-3 text-sm font-medium text-amber-50 shadow-lg transition hover:bg-stone-700 active:scale-95"
+          className="pointer-events-auto inline-flex items-center gap-2 rounded-full bg-stone-800 px-5 py-3 text-sm font-medium text-amber-50 shadow-lg transition hover:bg-stone-700 active:scale-95 disabled:pointer-events-none disabled:opacity-70"
         >
-          <Plus className="h-4 w-4" />
-          Add your charm
+          {!isTreeFull && !isVisitorDone && <Plus className="h-4 w-4" />}
+          {addButtonLabel}
         </button>
       </div>
 

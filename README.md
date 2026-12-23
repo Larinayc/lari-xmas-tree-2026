@@ -36,6 +36,14 @@ npm run vercel:dev
 
 For deployment, import the GitHub repo on [vercel.com](https://vercel.com), add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (plus any server-only keys without `VITE_`) in **Project Settings → Environment Variables**, and deploy.
 
+## Looking After the Tree
+
+The database enforces the limits, so they hold even for someone who skips the app: 60 charms with one per spot, names up to 24 characters, notes up to 140, and 512x512 PNG drawings up to about 300 KB. Each visitor can hang 3 charms; that count lives in their browser, so it is a friendly limit rather than a strict one.
+
+**Apply the database changes:** in the Supabase dashboard, open **SQL Editor**, paste the newest file from `supabase/migrations/`, and run it.
+
+**Remove a charm:** in the Supabase dashboard, open **Table Editor → charms**, tick the row, and delete it. It disappears from everyone's tree and its spot opens up again.
+
 ## Local Supabase CLI (Optional)
 
 If you ever want to run Supabase locally via Docker instead of the cloud project:
