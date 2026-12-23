@@ -5,6 +5,7 @@ import { createCardboardTexture, createPaperFiberTexture } from '../utils/paperT
 import { getTreeSlot } from '../utils/treeSlots';
 import type { SurfaceProbe } from '../utils/treeTrimmings';
 import type { CharmData } from '../types/charm';
+import type { GiftedStuffie } from '../utils/giftedStuffies';
 import { createPlushMaterial } from '../utils/plushMaterial';
 import { CottonTufts, type CottonTuft } from './Cotton';
 import { DoodleCharm } from './DoodleCharm';
@@ -12,6 +13,7 @@ import { FairyLights } from './FairyLights';
 import { StarGlow } from './StarGlow';
 import { TREE_FLOOR_Y } from '../utils/treeFloor';
 import { GiftPile } from './GiftPile';
+import { GiftedStuffies } from './GiftedStuffies';
 import { LaceBows } from './LaceBows';
 import { PlushHeads } from './PlushHeads';
 
@@ -230,9 +232,24 @@ const TRUNK_HEIGHT = 0.56 - TREE_FLOOR_Y;
 interface PaperTreeProps {
   charms?: CharmData[];
   onSelectCharm?: (charm: CharmData) => void;
+  /** Charm to animate onto its branch */
+  arrivingCharmId?: string | null;
+  onCharmArrived?: () => void;
+  stuffies?: GiftedStuffie[];
+  /** Charm whose stuffie is dropping in under the tree */
+  landingCharmId?: string | null;
 }
 
-export function PaperTree({ charms = [], onSelectCharm }: PaperTreeProps) {
+export const TREE_GROUP_Y = -0.05;
+
+export function PaperTree({
+  charms = [],
+  onSelectCharm,
+  arrivingCharmId,
+  onCharmArrived,
+  stuffies = [],
+  landingCharmId,
+}: PaperTreeProps) {
   const paperBump = useMemo(() => createPaperFiberTexture(256), []);
   const plush = useMemo(() => createPlushMaterial(), []);
   const cardboardBump = useMemo(() => createCardboardTexture(256), []);
@@ -271,7 +288,7 @@ export function PaperTree({ charms = [], onSelectCharm }: PaperTreeProps) {
   );
 
   return (
-    <group position={[0, -0.05, 0]}>
+    <group position={[0, TREE_GROUP_Y, 0]}>
       {/* Corrugated cardboard coaster stand */}
       <mesh position={[0, TREE_FLOOR_Y + 0.04, 0]} receiveShadow castShadow>
         <cylinderGeometry args={[0.36, 0.38, 0.08, 36]} />
@@ -349,6 +366,7 @@ export function PaperTree({ charms = [], onSelectCharm }: PaperTreeProps) {
       <LaceBows getSurfaceRadius={getSurfaceRadius} />
       <PlushHeads getSurfaceRadius={getSurfaceRadius} />
       <GiftPile />
+      <GiftedStuffies stuffies={stuffies} landingCharmId={landingCharmId} />
 
       {/* Render each charm together with its branch hook */}
       {charms.map((charm) => {
@@ -360,6 +378,8 @@ export function PaperTree({ charms = [], onSelectCharm }: PaperTreeProps) {
             position={slot.position}
             angle={slot.angle}
             onSelect={onSelectCharm}
+            isArriving={charm.id === arrivingCharmId}
+            onArrived={onCharmArrived}
           />
         );
       })}

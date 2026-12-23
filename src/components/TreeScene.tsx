@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { PerformanceMonitor } from '@react-three/drei';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { LocateFixed, Maximize, ZoomIn, ZoomOut } from 'lucide-react';
@@ -8,7 +8,9 @@ import { getMyCharmIds } from '../lib/visitorCharms';
 import type { CharmData } from '../types/charm';
 import { Backdrop } from './Backdrop';
 import { TREE_FLOOR_Y } from '../utils/treeFloor';
-import { PaperTree } from './PaperTree';
+import type { GiftedStuffie } from '../utils/giftedStuffies';
+import { getTreeSlot } from '../utils/treeSlots';
+import { PaperTree, TREE_GROUP_Y } from './PaperTree';
 import { Snowfall } from './Snowfall';
 import { SnowyGround } from './SnowyGround';
 import { TreeControls, type TreeControlsHandle } from './TreeControls';
@@ -33,12 +35,30 @@ const stopPropagation = (e: { stopPropagation: () => void }) => e.stopPropagatio
 const CONTROL_BUTTON_CLASS =
   'paper-button pointer-events-auto inline-flex h-10 w-10 items-center justify-center rounded-full active:scale-95';
 
+// How far in front of a new charm and a new stuffie the view stops
+const ARRIVAL_GAP = 2.5;
+const LANDING_GAP = 2.4;
+const LANDING_HOLD_MS = 4500;
+
 interface TreeSceneProps {
   charms: CharmData[];
   onSelectCharm?: (charm: CharmData) => void;
+  /** The visitor's new charm, while it is being hung */
+  arrivingCharm?: CharmData | null;
+  onCharmArrived?: () => void;
+  stuffies: GiftedStuffie[];
+  /** The visitor's new stuffie, once it is being put under the tree */
+  landingStuffie?: GiftedStuffie | null;
 }
 
-export function TreeScene({ charms, onSelectCharm }: TreeSceneProps) {
+export function TreeScene({
+  charms,
+  onSelectCharm,
+  arrivingCharm,
+  onCharmArrived,
+  stuffies,
+  landingStuffie,
+}: TreeSceneProps) {
   const controlsRef = useRef<TreeControlsHandle>(null);
   const [maxDpr, setMaxDpr] = useState(2);
   const lastFoundIdRef = useRef<string | null>(null);
@@ -47,6 +67,20 @@ export function TreeScene({ charms, onSelectCharm }: TreeSceneProps) {
     const myIds = new Set(getMyCharmIds());
     return charms.filter((charm) => myIds.has(charm.id));
   }, [charms]);
+
+  const arrivingSlot = arrivingCharm?.slot_index;
+  useEffect(() => {
+    if (arrivingSlot === undefined) return;
+    const [x, y, z] = getTreeSlot(arrivingSlot).position;
+    controlsRef.current?.visit([x, y + TREE_GROUP_Y - 0.15, z], ARRIVAL_GAP);
+  }, [arrivingSlot]);
+
+  const landingPosition = landingStuffie?.place.position;
+  useEffect(() => {
+    if (!landingPosition) return;
+    const [x, y, z] = landingPosition;
+    controlsRef.current?.visit([x, y + TREE_GROUP_Y, z], LANDING_GAP, LANDING_HOLD_MS);
+  }, [landingPosition]);
 
   // Newest first, then step through the visitor's other charms
   const handleFindMyCharm = () => {
@@ -101,7 +135,14 @@ export function TreeScene({ charms, onSelectCharm }: TreeSceneProps) {
 
         {/* The paper blocks clicks, so charms hidden behind the tree can't be opened through it */}
         <group onClick={stopPropagation} onPointerOver={stopPropagation}>
-          <PaperTree charms={charms} onSelectCharm={onSelectCharm} />
+          <PaperTree
+            charms={charms}
+            onSelectCharm={onSelectCharm}
+            arrivingCharmId={arrivingCharm?.id}
+            onCharmArrived={onCharmArrived}
+            stuffies={stuffies}
+            landingCharmId={landingStuffie?.charmId}
+          />
         </group>
       </Canvas>
 
