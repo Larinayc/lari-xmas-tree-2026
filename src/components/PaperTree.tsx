@@ -175,7 +175,7 @@ function createTreeCotton(
     };
     const place = (point: THREE.Vector3, size: number) => {
       // Keep drawings and bulbs clear
-      if (charmPockets.some((pocket) => pocket.distanceTo(point) < 0.1 + size * 0.4)) return;
+      if (charmPockets.some((pocket) => pocket.distanceTo(point) < 0.125 + size * 0.4)) return;
       const nearestLight = Math.min(...fairyLights.map((light) => light.distanceTo(point)));
       if (nearestLight < 0.02 + size * 0.32) return;
       tufts.push({ position: point, size, warmth: Math.max(0, 1 - nearestLight / 0.26) });

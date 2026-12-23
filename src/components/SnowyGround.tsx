@@ -2,9 +2,10 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { SCENE_PALETTE } from '../theme/scenePalette';
+import { createCottonTexture } from '../utils/cottonTexture';
 import { createPawPrintTexture } from '../utils/pawPrintTexture';
 import { createRandom } from '../utils/random';
-import { CottonTufts, createCottonMaterial, type CottonTuft } from './Cotton';
+import { CottonTufts, type CottonTuft } from './Cotton';
 
 /** Bare circle under the tree where the presents sit */
 const CLEARING_RADIUS = 1.4;
@@ -45,28 +46,54 @@ function createFieldGeometry(): THREE.BufferGeometry {
     uv.setXY(i, x * 0.45, z * 0.45);
   }
   geometry.computeVertexNormals();
+  geometry.setAttribute('color', new THREE.BufferAttribute(createFieldShading(geometry), 3));
   return geometry;
 }
 
-/** Snow that is brightest near the tree and melts into the evening further back. */
+/**
+ * Lighting for the snow, worked out once. The snow fills half the screen, so
+ * leaving it out of the live lights keeps the scene smooth on phones.
+ */
+function createFieldShading(geometry: THREE.BufferGeometry): Float32Array {
+  const pos = geometry.attributes.position;
+  const normal = geometry.attributes.normal;
+  const lit = new THREE.Color(SCENE_PALETTE.snowField.lit);
+  const shaded = new THREE.Color(SCENE_PALETTE.snowField.shaded);
+  const far = new THREE.Color(SCENE_PALETTE.snowField.far);
+  const warm = new THREE.Color(SCENE_PALETTE.cottonWarm);
+  const color = new THREE.Color();
+  const shading = new Float32Array(pos.count * 3);
+  for (let i = 0; i < pos.count; i++) {
+    const fromTree = Math.hypot(pos.getX(i), pos.getZ(i));
+    // Drifts are shallow, so exaggerate their slopes to make them show
+    const slope = (normal.getX(i) * 0.6 + normal.getZ(i) * 0.5) * 3;
+    color.lerpColors(shaded, lit, THREE.MathUtils.clamp(0.62 + slope, 0, 1));
+    color.lerp(warm, 0.3 * (1 - smoothstep(fromTree, CLEARING_RADIUS, 2.6)));
+    color.lerp(far, smoothstep(fromTree, 1.8, 7)).toArray(shading, i * 3);
+  }
+  return shading;
+}
+
+/** Cotton snow that melts into the evening behind the tree. */
 function createFieldMaterial() {
-  const material = createCottonMaterial();
+  const material = new THREE.MeshBasicMaterial({
+    map: createCottonTexture(),
+    vertexColors: true,
+    side: THREE.DoubleSide,
+    transparent: true,
+  });
   const treeDistance = { value: 7 };
-  material.side = THREE.DoubleSide;
-  material.transparent = true;
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uTreeDistance = treeDistance;
     shader.vertexShader = shader.vertexShader
-      .replace('void main() {', 'varying float vFromTree;\nvoid main() {')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFromTree = length(position.xz);');
+      .replace('void main() {', 'varying float vDepth;\nvoid main() {')
+      .replace('#include <project_vertex>', '#include <project_vertex>\nvDepth = -mvPosition.z;');
     shader.fragmentShader = shader.fragmentShader
-      .replace('void main() {', 'uniform float uTreeDistance;\nvarying float vFromTree;\nvoid main() {')
+      .replace('void main() {', 'uniform float uTreeDistance;\nvarying float vDepth;\nvoid main() {')
       .replace(
         '#include <opaque_fragment>',
         /* glsl */ `
-          outgoingLight *= mix(vec3(1.0), vec3(0.2, 0.26, 0.42), smoothstep(1.4, 6.5, vFromTree));
-          float behindTree = vViewPosition.z - uTreeDistance;
-          diffuseColor.a *= 1.0 - smoothstep(1.5, 7.0, behindTree);
+          diffuseColor.a *= 1.0 - smoothstep(1.5, 7.0, vDepth - uTreeDistance);
           #include <opaque_fragment>
         `
       );
@@ -187,7 +214,7 @@ export function SnowyGround({ y }: { y: number }) {
         <circleGeometry args={[CLEARING_RADIUS + 0.12, 64]} />
         <meshLambertMaterial color={SCENE_PALETTE.clearing} />
       </mesh>
-      <mesh geometry={geometry} material={material} renderOrder={-2} receiveShadow raycast={() => null} />
+      <mesh geometry={geometry} material={material} renderOrder={-2} raycast={() => null} />
       <CottonTufts tufts={lipTufts} />
       <PawPrints />
     </group>

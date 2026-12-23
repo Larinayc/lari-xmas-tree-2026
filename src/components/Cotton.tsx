@@ -2,19 +2,7 @@ import { useEffect, useMemo } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { SCENE_PALETTE } from '../theme/scenePalette';
-import { COTTON_TUFT_VARIANTS, createCottonTexture, createCottonTuftTexture } from '../utils/cottonTexture';
-
-/** Sheet of cotton. It lets light through, so a cool glow keeps its shaded side soft. */
-export function createCottonMaterial(): THREE.MeshLambertMaterial {
-  const texture = createCottonTexture();
-  return new THREE.MeshLambertMaterial({
-    color: SCENE_PALETTE.cotton,
-    map: texture,
-    emissive: SCENE_PALETTE.cottonShade,
-    emissiveMap: texture,
-    emissiveIntensity: 0.4,
-  });
-}
+import { COTTON_TUFT_VARIANTS, createCottonTuftTexture } from '../utils/cottonTexture';
 
 export interface CottonTuft {
   position: THREE.Vector3;
@@ -35,7 +23,7 @@ const VERTEX_SHADER = /* glsl */ `
   void main() {
     vec4 viewPosition = modelViewMatrix * vec4(position, 1.0);
     // Sit on top of the paper instead of being sliced by it
-    viewPosition.xyz *= 1.0 - aSize * 0.55 / max(length(viewPosition.xyz), 0.001);
+    viewPosition.xyz *= 1.0 - aSize * 0.75 / max(length(viewPosition.xyz), 0.001);
     gl_Position = projectionMatrix * viewPosition;
     gl_PointSize = aSize * uPixelsPerUnit / -viewPosition.z;
     vWarmth = aWarmth;

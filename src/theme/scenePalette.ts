@@ -11,8 +11,7 @@ export const SCENE_PALETTE = {
   },
   bulb: '#fff0cc',
   snow: '#eef4ff',
-  cotton: '#ffffff',
-  cottonShade: '#b9c4e6',
+  snowField: { lit: '#f4f5fb', shaded: '#b3bfe2', far: '#5f6fa3' },
   cottonWarm: '#ffe3bd',
   clearing: '#6b5142',
 } as const;
