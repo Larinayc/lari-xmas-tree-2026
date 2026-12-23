@@ -20,7 +20,10 @@ export interface NewCharmInput {
   image_data: string;
 }
 
-export class TreeFullError extends Error {
+/** A problem whose message is written for visitors to read. */
+export class CharmError extends Error {}
+
+export class TreeFullError extends CharmError {
   constructor() {
     super('The tree is full, so there is no spot left for this charm.');
     this.name = 'TreeFullError';
@@ -115,7 +118,7 @@ export async function createCharm(input: NewCharmInput): Promise<CharmData> {
     throw new Error('Supabase is not configured. Check your VITE_SUPABASE_* environment variables.');
   }
   if (input.image_data.length > MAX_IMAGE_DATA_LENGTH) {
-    throw new Error('This drawing is too detailed to save. Undo a few strokes and try again.');
+    throw new CharmError('This drawing is too detailed to save. Undo a few strokes and try again.');
   }
 
   for (let attempt = 0; attempt < MAX_CHARMS; attempt++) {
@@ -142,7 +145,7 @@ export async function createCharm(input: NewCharmInput): Promise<CharmData> {
     if (error.code !== UNIQUE_VIOLATION) throw new Error(error.message);
   }
 
-  throw new Error('Lots of people are adding charms right now. Please try again.');
+  throw new CharmError('Lots of people are adding charms right now. Please try again.');
 }
 
 function getNextOpenSlotIndex(usedSlots: number[]): number | null {

@@ -7,6 +7,7 @@ import { SnowCap, StitchedButton, WashiTape } from './components/Scrapbook';
 import { StuffieGiftModal } from './components/StuffieGiftModal';
 import { TreeScene } from './components/TreeScene';
 import {
+  CharmError,
   createCharm,
   MAX_CHARMS,
   subscribeToCharms,
@@ -135,7 +136,14 @@ export function App() {
       setThankYou({ charm: created, stage: 'hanging' });
       setIsModalOpen(false);
     } catch (err: unknown) {
-      setSubmitError(err instanceof Error ? err.message : 'Failed to save charm');
+      if (err instanceof CharmError) {
+        setSubmitError(err.message);
+      } else {
+        console.error('Could not save the charm', err);
+        setSubmitError(
+          "Your charm couldn't be hung just now. Your drawing is safe here, so please check your connection and try again."
+        );
+      }
       if (err instanceof TreeFullError) {
         syncCharms(charmsRef.current).then(updateCharms).catch(() => {});
       }
@@ -175,7 +183,7 @@ export function App() {
   const description =
     isTreeFull || isVisitorDone
       ? "Thank you for being part of my year, and now my tree! Merry Christmas and happy holidays <3"
-      : "Hi friend ~ I loved sharing this year with you, and I'd love to have something from you on my Christmas tree! Doodle a charm and hang it up for me\u00a0:) Merry Christmas and happy holidays\u00a0<3";
+      : "Hi friend, thank you for being part of my year!! I'd love you to be part of my Christmas tree as well by adding your own doodle charm\u00a0:) Merry Christmas and happy holidays!";
 
   const charmCount = isLoading
     ? 'Unpacking the charms...'
