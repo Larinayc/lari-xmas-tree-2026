@@ -18,7 +18,9 @@ interface View {
   distance: number;
 }
 
-// Tree and gifts span y in [-0.39, 3.07]; the full view looks at this height
+// Tree and gifts span these heights; the full view looks at CENTER_Y, or higher on phones
+const TREE_BOTTOM = -0.39;
+const TREE_TOP = 3.07;
 const CENTER_Y = 1.25;
 const LOWEST_Y = 0;
 const HIGHEST_Y = 2.9;
@@ -33,17 +35,32 @@ const SPIN_RESUME_MS = 4000;
 
 export const charmObjectName = (charmId: string) => `charm:${charmId}`;
 
+// On phones the title paper spans the top and the main button sits at the bottom
+const PHONE_MAX_WIDTH = 640;
+const PHONE_TITLE_HEIGHT = 210;
+const PHONE_BUTTON_HEIGHT = 108;
+
 /**
- * Distance that frames the whole tree across desktop and mobile viewports:
+ * Distance and height that frame the whole tree across desktop and mobile viewports:
  * - Tree bottom sits ~1/5 (20%) from the bottom of the viewport
  * - Leaves ~16% breathing room above the star topper
  * - Pulls back automatically on narrow/portrait screens so boughs never clip horizontally
+ * - On phones, keeps the tree between the title paper and the main button
  */
-function getFitDistance(fov: number, aspect: number): number {
+function getFit(fov: number, width: number, height: number): { distance: number; y: number } {
   const tanHalfFov = Math.tan(THREE.MathUtils.degToRad(fov) / 2);
-  const visibleHeight = 5.3;
   const minVisibleWidth = 3.4;
-  return Math.max(visibleHeight / 2 / tanHalfFov, minVisibleWidth / 2 / (tanHalfFov * aspect));
+  let visibleHeight = Math.max(5.3, (minVisibleWidth * height) / width);
+  let y = CENTER_Y;
+
+  if (width < PHONE_MAX_WIDTH && height > width) {
+    const room = Math.max(height - PHONE_TITLE_HEIGHT - PHONE_BUTTON_HEIGHT, height * 0.4);
+    visibleHeight = Math.max(visibleHeight, ((TREE_TOP - TREE_BOTTOM) * height) / room);
+    const worldPerPixel = visibleHeight / height;
+    y = Math.max(CENTER_Y, TREE_TOP - (height / 2 - PHONE_TITLE_HEIGHT) * worldPerPixel);
+  }
+
+  return { distance: visibleHeight / 2 / tanHalfFov, y };
 }
 
 function prefersReducedMotion(): boolean {
@@ -66,7 +83,11 @@ export function TreeControls({ ref }: { ref?: Ref<TreeControlsHandle> }) {
   const isDraggingRef = useRef(false);
   const lastInputRef = useRef(-Infinity);
 
-  const fitDistance = getFitDistance(camera.fov, size.width / Math.max(size.height, 1));
+  const { distance: fitDistance, y: fitY } = getFit(
+    camera.fov,
+    Math.max(size.width, 1),
+    Math.max(size.height, 1)
+  );
 
   const applyView = useCallback(
     ({ y, azimuth, polar, distance }: View) => {
@@ -97,12 +118,12 @@ export function TreeControls({ ref }: { ref?: Ref<TreeControlsHandle> }) {
     const previousFit = fitDistanceRef.current;
     fitDistanceRef.current = fitDistance;
     if (previousFit === null) {
-      applyView({ y: CENTER_Y, azimuth: 0, polar: Math.PI / 2, distance: fitDistance });
+      applyView({ y: fitY, azimuth: 0, polar: Math.PI / 2, distance: fitDistance });
     } else if (previousFit !== fitDistance) {
       const distance = Math.max(MIN_DISTANCE, (view.distance / previousFit) * fitDistance);
       applyView({ ...view, distance });
     }
-  }, [applyView, getView, fitDistance]);
+  }, [applyView, getView, fitDistance, fitY]);
 
   const flyTo = useCallback(
     (next: Partial<View>) => {
@@ -139,9 +160,9 @@ export function TreeControls({ ref }: { ref?: Ref<TreeControlsHandle> }) {
           distance: THREE.MathUtils.clamp(Math.hypot(x, z) + FOCUS_GAP, MIN_DISTANCE, fitDistance),
         });
       },
-      reset: () => flyTo({ y: CENTER_Y, polar: Math.PI / 2, distance: fitDistance }),
+      reset: () => flyTo({ y: fitY, polar: Math.PI / 2, distance: fitDistance }),
     }),
-    [fitDistance, flyTo, getView, scene]
+    [fitDistance, fitY, flyTo, getView, scene]
   );
 
   useFrame((_, delta) => {
@@ -179,8 +200,8 @@ export function TreeControls({ ref }: { ref?: Ref<TreeControlsHandle> }) {
       const reach = Math.min(1, zoom * 2);
       const y = THREE.MathUtils.clamp(
         view.y,
-        THREE.MathUtils.lerp(CENTER_Y, LOWEST_Y, reach),
-        THREE.MathUtils.lerp(CENTER_Y, HIGHEST_Y, reach)
+        THREE.MathUtils.lerp(fitY, LOWEST_Y, reach),
+        THREE.MathUtils.lerp(fitY, HIGHEST_Y, reach)
       );
       camera.position.x -= controls.target.x;
       camera.position.y += y - controls.target.y;

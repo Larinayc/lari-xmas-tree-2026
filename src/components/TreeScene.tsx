@@ -106,7 +106,7 @@ export function TreeScene({ charms, onSelectCharm }: TreeSceneProps) {
       </Canvas>
 
       {myCharms.length > 0 && (
-        <div className="pointer-events-none absolute inset-x-0 bottom-24 flex justify-center sm:inset-x-6 sm:bottom-7 sm:justify-start">
+        <div className="pointer-events-none absolute inset-x-4 bottom-24 flex sm:inset-x-6 sm:bottom-7">
           <button
             type="button"
             onClick={handleFindMyCharm}

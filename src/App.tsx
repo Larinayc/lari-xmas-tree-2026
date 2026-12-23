@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Check, Share2 } from 'lucide-react';
 import { CharmDetailModal } from './components/CharmDetailModal';
 import { DoodleModal, type DoodleSubmitPayload } from './components/DoodleModal';
-import { GiftTagButton, WashiTape } from './components/Scrapbook';
+import { SnowyBunny, StitchedButton, WashiTape } from './components/Scrapbook';
 import { TreeScene } from './components/TreeScene';
 import {
   createCharm,
@@ -142,8 +142,8 @@ export function App() {
 
   const description =
     isTreeFull || isVisitorDone
-      ? 'Thank you for decorating my tree! Tap any charm to read its note.'
-      : 'Draw a little charm, sign your name and hang it on my tree. Tap any charm to read its note.';
+      ? "Thank you for being part of my year, and now my tree! Merry Christmas and happy holidays <3"
+      : "Hi friend ~ I loved sharing this year with you, and I'd love to have something from you on my Christmas tree! Doodle a charm and hang it up for me\u00a0:) Merry Christmas and happy holidays\u00a0<3";
 
   const charmCount = isLoading
     ? 'Unpacking the charms...'
@@ -151,7 +151,9 @@ export function App() {
       ? "The charms couldn't load. Please refresh the page."
       : charms.length === 0
         ? 'Be the first to hang one!'
-        : `${charms.length} ${charms.length === 1 ? 'charm' : 'charms'} hung so far`;
+        : charms.length === 1
+          ? '1 charm so far. Tap it to read its note!'
+          : `${charms.length} charms so far. Tap one to read its note!`;
 
   return (
     <div
@@ -165,13 +167,18 @@ export function App() {
       />
 
       {/* Title, on a torn piece of paper taped to the page */}
-      <header className="paper-shadow pointer-events-none absolute top-4 left-4 z-10 max-w-[calc(100%-2rem)] -rotate-1 sm:top-8 sm:left-8 sm:max-w-76 short:top-6 short:left-6 short:max-w-60">
+      <header className="paper-shadow pointer-events-none absolute top-4 left-4 z-10 max-w-[calc(100%-2rem)] -rotate-1 sm:top-8 sm:left-8 sm:max-w-72 lg:max-w-80 short:top-6 short:left-6 short:max-w-68">
         <div className="torn-edge paper-grain bg-paper px-4 pt-3 pb-4 text-ink sm:px-6 sm:pt-7 sm:pb-7 short:px-4 short:pt-4 short:pb-5">
           <h1 className="font-marker text-[clamp(1.2rem,6.6vw,2.4rem)] leading-tight sm:text-[2.4rem] sm:leading-[1.05] short:text-[1.8rem]">
             Lari&rsquo;s 2026 <span className="whitespace-nowrap">Christmas Tree</span>
           </h1>
-          <p className="mt-1 text-sm leading-snug sm:mt-3 sm:text-base short:mt-1.5 short:text-sm">{description}</p>
-          <p className="mt-1 text-sm leading-snug text-berry sm:mt-2 short:mt-1">{charmCount}</p>
+          <p className="mt-1 text-sm leading-snug max-[350px]:text-[0.8rem] sm:mt-3 sm:text-base short:mt-1.5 short:text-sm">
+            {description}{' '}
+            <span className="font-marker text-[1.1em] leading-none whitespace-nowrap sm:mt-1 sm:block sm:leading-snug short:mt-0 short:inline">
+              Love, Lari
+            </span>
+          </p>
+          <p className="mt-1 text-sm leading-snug max-[350px]:text-[0.8rem] text-berry sm:mt-2 short:mt-1">{charmCount}</p>
         </div>
         <WashiTape className="-top-3 left-1/2 w-24 -translate-x-1/2 rotate-2 sm:w-28" />
       </header>
@@ -193,7 +200,7 @@ export function App() {
 
       {/* Bottom CTA */}
       <div className="pointer-events-none absolute inset-x-0 bottom-7 z-10 flex justify-center">
-        <GiftTagButton
+        <StitchedButton
           type="button"
           disabled={isTreeFull || isVisitorDone}
           onClick={() => {
@@ -203,7 +210,8 @@ export function App() {
           className="pointer-events-auto"
         >
           {addButtonLabel}
-        </GiftTagButton>
+          <SnowyBunny />
+        </StitchedButton>
       </div>
 
       {/* Friend Doodle Modal */}
