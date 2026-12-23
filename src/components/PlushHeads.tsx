@@ -97,7 +97,10 @@ const HEAD_COUNTS = HEADS.map(
 );
 const BOW_COUNT = Math.ceil(HEAD_PLACES.length / 3);
 
-/** Tiny flat plush animal heads, hanging on threads between the charm spots. */
+/**
+ * Tiny flat plush animal heads, hanging on threads between the charm spots.
+ * They ignore clicks, so they never get in the way of opening a charm.
+ */
 export function PlushHeads({ getSurfaceRadius }: { getSurfaceRadius: SurfaceProbe }) {
   const bodyRefs = useRef<(THREE.InstancedMesh | null)[]>([]);
   const pileRefs = useRef<(THREE.InstancedMesh | null)[]>([]);
@@ -159,6 +162,7 @@ export function PlushHeads({ getSurfaceRadius }: { getSurfaceRadius: SurfaceProb
             }}
             args={[body, undefined, HEAD_COUNTS[a]]}
             frustumCulled={false}
+            raycast={() => null}
             castShadow
           >
             <PlushBodyMaterial />
@@ -169,6 +173,7 @@ export function PlushHeads({ getSurfaceRadius }: { getSurfaceRadius: SurfaceProb
             }}
             args={[pile, undefined, HEAD_COUNTS[a]]}
             frustumCulled={false}
+            raycast={() => null}
           >
             <PlushPileMaterial />
           </instancedMesh>
@@ -178,10 +183,16 @@ export function PlushHeads({ getSurfaceRadius }: { getSurfaceRadius: SurfaceProb
         ref={hooksRef}
         args={[hookGeometry, undefined, HEAD_PLACES.length]}
         frustumCulled={false}
+        raycast={() => null}
       >
         <meshStandardMaterial color="#efe4d1" roughness={0.95} />
       </instancedMesh>
-      <instancedMesh ref={bowsRef} args={[bowGeometry, undefined, BOW_COUNT]} frustumCulled={false}>
+      <instancedMesh
+        ref={bowsRef}
+        args={[bowGeometry, undefined, BOW_COUNT]}
+        frustumCulled={false}
+        raycast={() => null}
+      >
         <LaceMaterial />
       </instancedMesh>
     </>

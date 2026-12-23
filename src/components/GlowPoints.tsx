@@ -106,7 +106,8 @@ export function GlowPoints({
   });
 
   return (
-    <points ref={ref} material={material} frustumCulled={false}>
+    // Without raycast off, every dot would catch clicks up to a whole scene unit away
+    <points ref={ref} material={material} frustumCulled={false} raycast={() => null}>
       <bufferGeometry key={positions.length}>
         <bufferAttribute attach="attributes-position" args={[positions, 3]} />
         <bufferAttribute attach="attributes-aSize" args={[sizes, 1]} />

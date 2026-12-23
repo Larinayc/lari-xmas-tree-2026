@@ -46,7 +46,12 @@ export function LaceBows({ getSurfaceRadius }: { getSurfaceRadius: SurfaceProbe 
   }, [getSurfaceRadius]);
 
   return (
-    <instancedMesh ref={meshRef} args={[geometry, undefined, BOW_PLACES.length]} castShadow>
+    <instancedMesh
+      ref={meshRef}
+      args={[geometry, undefined, BOW_PLACES.length]}
+      castShadow
+      raycast={() => null}
+    >
       <LaceMaterial />
     </instancedMesh>
   );
