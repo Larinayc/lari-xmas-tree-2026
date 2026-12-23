@@ -1,5 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
-import { useFrame } from '@react-three/fiber';
+import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import { createCardboardTexture, createPaperFiberTexture } from '../utils/paperTextures';
 import { getTreeSlot } from '../utils/treeSlots';
@@ -157,8 +156,6 @@ interface PaperTreeProps {
 }
 
 export function PaperTree({ charms = [], onSelectCharm }: PaperTreeProps) {
-  const treeGroupRef = useRef<THREE.Group>(null);
-
   const paperBump = useMemo(() => createPaperFiberTexture(256), []);
   const cardboardBump = useMemo(() => createCardboardTexture(256), []);
   const starGeometry = useMemo(() => createPaperStarGeometry(), []);
@@ -201,15 +198,8 @@ export function PaperTree({ charms = [], onSelectCharm }: PaperTreeProps) {
     });
   }, []);
 
-  // Slow turntable Y-axis rotation (no React setState in useFrame)
-  useFrame((_, delta) => {
-    if (treeGroupRef.current) {
-      treeGroupRef.current.rotation.y += delta * 0.16;
-    }
-  });
-
   return (
-    <group ref={treeGroupRef} position={[0, -0.05, 0]}>
+    <group position={[0, -0.05, 0]}>
       {/* Corrugated cardboard coaster stand */}
       <mesh position={[0, 0.04, 0]} receiveShadow castShadow>
         <cylinderGeometry args={[0.92, 0.96, 0.08, 36]} />
