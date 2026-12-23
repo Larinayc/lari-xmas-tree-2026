@@ -1,7 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { Circle, Flower2, Heart, RotateCcw, Star, Trash2, X } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState, type ComponentType } from 'react';
+import { Circle, Heart, RotateCcw, Star, Trash2, X } from 'lucide-react';
 import { MAX_MESSAGE_LENGTH, MAX_NAME_LENGTH } from '../lib/charmsApi';
 import type { CharmShape } from '../types/charm';
+import { DRAWING_SIZE, getCharmFace } from '../utils/charmShape';
+import { markAsShaped } from '../utils/feltTextures';
+import { CharmFelt } from './CharmFelt';
 import { StitchedButton, WashiTape } from './Scrapbook';
 
 interface Point {
@@ -47,14 +50,33 @@ const FELT_COLORS = [
   { name: 'Plum', hex: '#9e5063' },
 ];
 
-const SHAPE_OPTIONS: { value: CharmShape; label: string; icon: typeof Circle }[] = [
+/** A round badge with a scalloped edge, in the same line style as the lucide icons */
+function ScallopIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M8.82 4.33A3.35 3.35 0 0 1 15.18 4.33A3.35 3.35 0 0 1 19.67 8.82A3.35 3.35 0 0 1 19.67 15.18A3.35 3.35 0 0 1 15.18 19.67A3.35 3.35 0 0 1 8.82 19.67A3.35 3.35 0 0 1 4.33 15.18A3.35 3.35 0 0 1 4.33 8.82A3.35 3.35 0 0 1 8.82 4.33Z" />
+    </svg>
+  );
+}
+
+const SHAPE_OPTIONS: {
+  value: CharmShape;
+  label: string;
+  icon: ComponentType<{ className?: string }>;
+}[] = [
   { value: 'circle', label: 'Circle', icon: Circle },
   { value: 'star', label: 'Star', icon: Star },
   { value: 'heart', label: 'Heart', icon: Heart },
-  { value: 'scalloped', label: 'Scallop', icon: Flower2 },
+  { value: 'scalloped', label: 'Scallop', icon: ScallopIcon },
 ];
-
-const CANVAS_SIZE = 512;
 
 const CAPTION_CLASS = 'mb-1.5 block text-sm text-ink-soft';
 const SMALL_BUTTON_CLASS =
@@ -87,7 +109,9 @@ export function DoodleModal({
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    ctx.clearRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+    ctx.clearRect(0, 0, DRAWING_SIZE, DRAWING_SIZE);
+    ctx.save();
+    ctx.clip(new Path2D(getCharmFace(shape).inkArea));
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
 
@@ -118,7 +142,8 @@ export function DoodleModal({
     if (activeStrokeRef.current) {
       drawStroke(activeStrokeRef.current);
     }
-  }, []);
+    ctx.restore();
+  }, [shape]);
 
   useEffect(() => {
     if (isOpen) {
@@ -127,8 +152,12 @@ export function DoodleModal({
       setMessage('');
       setHasStrokes(false);
       setLocalError(null);
-      redrawCanvas();
     }
+  }, [isOpen]);
+
+  // Runs after the reset above, and again when a new shape trims the drawing differently
+  useEffect(() => {
+    if (isOpen) redrawCanvas();
   }, [isOpen, redrawCanvas]);
 
   if (!isOpen) return null;
@@ -137,8 +166,8 @@ export function DoodleModal({
     const canvas = canvasRef.current!;
     const rect = canvas.getBoundingClientRect();
     return {
-      x: ((e.clientX - rect.left) / rect.width) * CANVAS_SIZE,
-      y: ((e.clientY - rect.top) / rect.height) * CANVAS_SIZE,
+      x: ((e.clientX - rect.left) / rect.width) * DRAWING_SIZE,
+      y: ((e.clientY - rect.top) / rect.height) * DRAWING_SIZE,
     };
   };
 
@@ -184,14 +213,18 @@ export function DoodleModal({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!hasStrokes) {
+    const canvas = canvasRef.current;
+    const ctx = canvas?.getContext('2d');
+    if (!canvas || !ctx) return;
+
+    // Strokes beside the charm are trimmed away, so they don't count as a doodle
+    const hasInk = ctx.getImageData(0, 0, DRAWING_SIZE, DRAWING_SIZE).data.some((v) => v > 0);
+    if (!hasInk) {
       setLocalError('Draw a quick doodle on the felt first!');
       return;
     }
 
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const imageData = canvas.toDataURL('image/png');
+    const imageData = markAsShaped(canvas.toDataURL('image/png'));
 
     await onSubmit({
       author_name: authorName.trim() || 'Friend',
@@ -234,23 +267,20 @@ export function DoodleModal({
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
-            {/* Square 2D Drawing Canvas, mounted like a photo print */}
-            <div className="photo-print relative mx-auto w-full max-w-[272px] -rotate-1 p-2.5">
-              <div
-                className="aspect-square w-full overflow-hidden outline-2 -outline-offset-6 outline-paper/70 outline-dashed transition-colors"
-                style={{ backgroundColor: feltColor }}
-              >
+            {/* Drawing pad in the charm's own shape, mounted like a photo print */}
+            <div className="photo-print relative mx-auto w-full max-w-[292px] -rotate-1 p-1.5">
+              <CharmFelt shape={shape} color={feltColor}>
                 <canvas
                   ref={canvasRef}
-                  width={CANVAS_SIZE}
-                  height={CANVAS_SIZE}
+                  width={DRAWING_SIZE}
+                  height={DRAWING_SIZE}
                   onPointerDown={handlePointerDown}
                   onPointerMove={handlePointerMove}
                   onPointerUp={finishStroke}
                   onPointerCancel={finishStroke}
                   className="h-full w-full cursor-crosshair touch-none"
                 />
-              </div>
+              </CharmFelt>
 
               {!hasStrokes && (
                 <div className="pointer-events-none absolute inset-0 flex items-center justify-center">

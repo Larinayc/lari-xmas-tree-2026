@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { CharmData, CharmShape } from '../types/charm';
-import { createEmbroideredTexture, createFeltFabricTexture } from '../utils/feltTextures';
+import { CHARM_BEVEL, createCharmShape } from '../utils/charmShape';
+import { createEmbroideredTexture, getDoodleSize, createFeltFabricTexture } from '../utils/feltTextures';
 import { prefersReducedMotion } from '../utils/motion';
 import { charmObjectName } from './TreeControls';
 
@@ -39,60 +40,13 @@ interface DoodleCharmProps {
   onArrived?: () => void;
 }
 
-function createCharmShape(shapeType: CharmShape): THREE.Shape {
-  const shape = new THREE.Shape();
-
-  if (shapeType === 'circle') {
-    shape.absarc(0, 0, 0.135, 0, Math.PI * 2, false);
-    return shape;
-  }
-
-  if (shapeType === 'scalloped') {
-    const lobes = 10;
-    const steps = 80;
-    for (let i = 0; i <= steps; i++) {
-      const a = (i / steps) * Math.PI * 2;
-      const r = 0.128 + Math.abs(Math.sin((a * lobes) / 2)) * 0.016;
-      const x = Math.cos(a) * r;
-      const y = Math.sin(a) * r;
-      if (i === 0) shape.moveTo(x, y);
-      else shape.lineTo(x, y);
-    }
-    shape.closePath();
-    return shape;
-  }
-
-  if (shapeType === 'star') {
-    const spikes = 5;
-    const outer = 0.15;
-    const inner = 0.075;
-    for (let i = 0; i < spikes * 2; i++) {
-      const a = (i * Math.PI) / spikes + Math.PI / 2;
-      const r = i % 2 === 0 ? outer : inner;
-      const x = Math.cos(a) * r;
-      const y = Math.sin(a) * r;
-      if (i === 0) shape.moveTo(x, y);
-      else shape.lineTo(x, y);
-    }
-    shape.closePath();
-    return shape;
-  }
-
-  // Heart silhouette
-  const s = 0.095;
-  shape.moveTo(0, -s * 1.15);
-  shape.bezierCurveTo(-s * 1.6, -s * 0.2, -s * 1.35, s * 1.05, 0, s * 0.35);
-  shape.bezierCurveTo(s * 1.35, s * 1.05, s * 1.6, -s * 0.2, 0, -s * 1.15);
-  return shape;
-}
-
 export function createPlushGeometry(shapeType: CharmShape): THREE.ExtrudeGeometry {
   const shape = createCharmShape(shapeType);
   const geom = new THREE.ExtrudeGeometry(shape, {
     depth: 0.032,
     bevelEnabled: true,
     bevelThickness: 0.022,
-    bevelSize: 0.016,
+    bevelSize: CHARM_BEVEL,
     bevelSegments: 4,
     curveSegments: 24,
   });
@@ -140,6 +94,8 @@ export function DoodleCharm({
       doodleTexture.dispose();
     };
   }, [doodleTexture]);
+
+  const doodleSize = getDoodleSize(charm.image_data, charm.shape);
 
   // Gentle pendulum sway with per-slot phase lag (never call setState here)
   useFrame(({ clock }, delta) => {
@@ -227,9 +183,9 @@ export function DoodleCharm({
               />
             </mesh>
 
-            {/* Front 512x512 embroidered doodle + blanket stitch */}
+            {/* Front embroidered doodle + blanket stitch */}
             <mesh position={[0, 0, 0.04]} renderOrder={DOODLE_RENDER_ORDER}>
-              <planeGeometry args={[0.25, 0.25]} />
+              <planeGeometry args={[doodleSize, doodleSize]} />
               <meshStandardMaterial
                 map={doodleTexture}
                 emissive="#ffffff"
@@ -243,9 +199,9 @@ export function DoodleCharm({
               />
             </mesh>
 
-            {/* Back 512x512 embroidered doodle so 360° spin looks finished */}
+            {/* Back embroidered doodle so 360° spin looks finished */}
             <mesh position={[0, 0, -0.04]} rotation={[0, Math.PI, 0]} renderOrder={DOODLE_RENDER_ORDER}>
-              <planeGeometry args={[0.25, 0.25]} />
+              <planeGeometry args={[doodleSize, doodleSize]} />
               <meshStandardMaterial
                 map={doodleTexture}
                 emissive="#ffffff"
