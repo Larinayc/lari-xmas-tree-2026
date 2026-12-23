@@ -96,6 +96,7 @@ export function TreeScene({ charms, onSelectCharm }: TreeSceneProps) {
             intensity={1.15}
             color={SCENE_PALETTE.light.key}
             castShadow
+            shadow-normalBias={0.02}
             shadow-mapSize-width={1024}
             shadow-mapSize-height={1024}
             shadow-camera-near={1}
