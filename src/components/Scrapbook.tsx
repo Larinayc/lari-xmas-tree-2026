@@ -1,5 +1,4 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
-import bunnyUrl from '../assets/button-bunny.webp';
 
 /** A strip of patterned tape. Position, width and tilt come from className. */
 export function WashiTape({ className = '', color }: { className?: string; color?: string }) {
@@ -28,18 +27,17 @@ export function StitchedButton({
   );
 }
 
-/** Snow piled on a button's top right corner, with a plush bunny sitting in it. */
-export function SnowyBunny() {
+/** Snow piled on a button's top right corner. */
+export function SnowCap() {
   return (
     <span
       aria-hidden="true"
-      className="pointer-events-none absolute -top-10.5 -right-2 h-15 w-27 drop-shadow-[0_1px_1.5px_rgb(18_26_46/0.35)]"
+      className="pointer-events-none absolute -top-2 -right-2 h-6.5 w-27 drop-shadow-[0_1px_1.5px_rgb(18_26_46/0.35)]"
     >
-      <img src={bunnyUrl} alt="" className="absolute right-3.5 bottom-3 h-12 w-auto max-w-none" />
-      <svg viewBox="0 0 108 60" className="absolute inset-0 h-full w-full">
+      <svg viewBox="0 34 108 26" className="absolute inset-0 h-full w-full">
         <defs>
           <linearGradient id="button-snow" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0.35" stopColor="#ffffff" />
+            <stop offset="0.2" stopColor="#ffffff" />
             <stop offset="1" stopColor="#cfd9f0" />
           </linearGradient>
         </defs>
