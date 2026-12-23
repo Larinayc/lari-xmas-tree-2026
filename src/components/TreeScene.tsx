@@ -7,6 +7,7 @@ import { SCENE_PALETTE } from '../theme/scenePalette';
 import { getMyCharmIds } from '../lib/visitorCharms';
 import type { CharmData } from '../types/charm';
 import { Backdrop } from './Backdrop';
+import { TREE_FLOOR_Y } from '../utils/treeFloor';
 import { PaperTree } from './PaperTree';
 import { Snowfall } from './Snowfall';
 import { SnowyGround } from './SnowyGround';
@@ -25,7 +26,7 @@ function FollowCamera({ children }: { children: ReactNode }) {
   return <group ref={groupRef}>{children}</group>;
 }
 
-const GROUND_Y = -0.055;
+const GROUND_Y = TREE_FLOOR_Y - 0.055;
 
 const stopPropagation = (e: { stopPropagation: () => void }) => e.stopPropagation();
 

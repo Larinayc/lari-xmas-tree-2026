@@ -3,12 +3,17 @@ import * as THREE from 'three';
 import { SCENE_PALETTE } from '../theme/scenePalette';
 import { createCardboardTexture, createPaperFiberTexture } from '../utils/paperTextures';
 import { getTreeSlot } from '../utils/treeSlots';
+import type { SurfaceProbe } from '../utils/treeTrimmings';
 import type { CharmData } from '../types/charm';
 import { createPlushMaterial } from '../utils/plushMaterial';
 import { CottonTufts, type CottonTuft } from './Cotton';
 import { DoodleCharm } from './DoodleCharm';
 import { FairyLights } from './FairyLights';
 import { StarGlow } from './StarGlow';
+import { TREE_FLOOR_Y } from '../utils/treeFloor';
+import { GiftPile } from './GiftPile';
+import { LaceBows } from './LaceBows';
+import { PlushHeads } from './PlushHeads';
 
 interface TierSpec {
   y: number;
@@ -185,13 +190,8 @@ function createRimCotton(tierGeometries: THREE.BufferGeometry[]): CottonTuft[] {
   });
 }
 
-const STAR_POSITION: [number, number, number] = [0, 2.9, 0];
-
-/**
- * Winds fairy lights up the tree, resting each one on the paper it passes over.
- * Casts a ray inward at each light's height so lights follow scallops and charm pockets.
- */
-function createFairyLights(tierGeometries: THREE.BufferGeometry[]): THREE.Vector3[] {
+/** Measures how far the paper reaches from the trunk at a height and angle. */
+function createSurfaceProbe(tierGeometries: THREE.BufferGeometry[]): SurfaceProbe {
   const tierMeshes = TIER_SPECS.map((tier, idx) => {
     const mesh = new THREE.Mesh(tierGeometries[idx]);
     mesh.position.set(0, tier.y, 0);
@@ -201,20 +201,31 @@ function createFairyLights(tierGeometries: THREE.BufferGeometry[]): THREE.Vector
   });
   const raycaster = new THREE.Raycaster();
 
+  return (y, angle) => {
+    const outward = new THREE.Vector3(Math.cos(angle), 0, Math.sin(angle));
+    raycaster.set(outward.clone().multiplyScalar(2).setY(y), outward.clone().negate());
+    const hit = raycaster.intersectObjects(tierMeshes, false)[0];
+    return hit ? Math.hypot(hit.point.x, hit.point.z) : 0;
+  };
+}
+
+const STAR_POSITION: [number, number, number] = [0, 2.9, 0];
+
+/**
+ * Winds fairy lights up the tree, resting each one on the paper it passes over.
+ * Casts a ray inward at each light's height so lights follow scallops and charm pockets.
+ */
+function createFairyLights(getSurfaceRadius: SurfaceProbe): THREE.Vector3[] {
   return Array.from({ length: FAIRY_LIGHT_COUNT }, (_, i) => {
     const t = i / (FAIRY_LIGHT_COUNT - 1);
     const y = 0.52 + t * 2.02;
     const angle = t * Math.PI * 7 + 0.2;
-    const outward = new THREE.Vector3(Math.cos(angle), 0, Math.sin(angle));
-
-    raycaster.set(outward.clone().multiplyScalar(2).setY(y), outward.clone().negate());
-    const hit = raycaster.intersectObjects(tierMeshes, false)[0];
-    const surfaceRadius = hit ? Math.hypot(hit.point.x, hit.point.z) : 0;
-    const radius = surfaceRadius + 0.012;
-
-    return outward.multiplyScalar(radius).setY(y);
+    const radius = getSurfaceRadius(y, angle) + 0.012;
+    return new THREE.Vector3(Math.cos(angle) * radius, y, Math.sin(angle) * radius);
   });
 }
+
+const TRUNK_HEIGHT = 0.56 - TREE_FLOOR_Y;
 
 interface PaperTreeProps {
   charms?: CharmData[];
@@ -251,7 +262,8 @@ export function PaperTree({ charms = [], onSelectCharm }: PaperTreeProps) {
     };
   }, [tierGeometries]);
 
-  const fairyLights = useMemo(() => createFairyLights(tierGeometries), [tierGeometries]);
+  const getSurfaceRadius = useMemo(() => createSurfaceProbe(tierGeometries), [tierGeometries]);
+  const fairyLights = useMemo(() => createFairyLights(getSurfaceRadius), [getSurfaceRadius]);
 
   const treeCotton = useMemo(
     () => createRimCotton(tierGeometries),
@@ -261,8 +273,8 @@ export function PaperTree({ charms = [], onSelectCharm }: PaperTreeProps) {
   return (
     <group position={[0, -0.05, 0]}>
       {/* Corrugated cardboard coaster stand */}
-      <mesh position={[0, 0.04, 0]} receiveShadow castShadow>
-        <cylinderGeometry args={[0.92, 0.96, 0.08, 36]} />
+      <mesh position={[0, TREE_FLOOR_Y + 0.04, 0]} receiveShadow castShadow>
+        <cylinderGeometry args={[0.36, 0.38, 0.08, 36]} />
         <meshStandardMaterial
           color="#c9a184"
           roughness={0.95}
@@ -273,8 +285,8 @@ export function PaperTree({ charms = [], onSelectCharm }: PaperTreeProps) {
       </mesh>
 
       {/* Corrugated cardboard trunk */}
-      <mesh position={[0, 0.34, 0]} receiveShadow castShadow>
-        <cylinderGeometry args={[0.21, 0.25, 0.56, 24]} />
+      <mesh position={[0, 0.62 - TRUNK_HEIGHT / 2, 0]} receiveShadow castShadow>
+        <cylinderGeometry args={[0.21, 0.27, TRUNK_HEIGHT, 24]} />
         <meshStandardMaterial
           color="#b48a6c"
           roughness={0.94}
@@ -333,6 +345,10 @@ export function PaperTree({ charms = [], onSelectCharm }: PaperTreeProps) {
       <FairyLights positions={fairyLights} />
       <pointLight position={[1.3, 1.3, 1.2]} color={SCENE_PALETTE.light.fairy} intensity={1.1} distance={3.6} />
       <pointLight position={[-1.3, 1.6, -1.2]} color={SCENE_PALETTE.light.fairy} intensity={1.1} distance={3.6} />
+
+      <LaceBows getSurfaceRadius={getSurfaceRadius} />
+      <PlushHeads getSurfaceRadius={getSurfaceRadius} />
+      <GiftPile />
 
       {/* Render each charm together with its branch hook */}
       {charms.map((charm) => {

@@ -18,9 +18,9 @@ interface View {
   distance: number;
 }
 
-// Tree spans y in [-0.05, 3.07]; the full view looks at this height
-const CENTER_Y = 1.4;
-const LOWEST_Y = 0.2;
+// Tree and gifts span y in [-0.39, 3.07]; the full view looks at this height
+const CENTER_Y = 1.25;
+const LOWEST_Y = 0;
 const HIGHEST_Y = 2.9;
 
 const MIN_DISTANCE = 2.2;
@@ -42,7 +42,7 @@ export const charmObjectName = (charmId: string) => `charm:${charmId}`;
  */
 function getFitDistance(fov: number, aspect: number): number {
   const tanHalfFov = Math.tan(THREE.MathUtils.degToRad(fov) / 2);
-  const visibleHeight = 4.85;
+  const visibleHeight = 5.3;
   const minVisibleWidth = 3.4;
   return Math.max(visibleHeight / 2 / tanHalfFov, minVisibleWidth / 2 / (tanHalfFov * aspect));
 }
