@@ -30,6 +30,7 @@ export class TreeFullError extends Error {
 /**
  * Bring a list of charms up to date with the database. Only charms missing from
  * `known` are downloaded in full, because each one carries its drawing.
+ * Charms are listed oldest first.
  */
 export async function syncCharms(known: CharmData[]): Promise<CharmData[]> {
   const supabase = getSupabaseClient();
@@ -38,7 +39,10 @@ export async function syncCharms(known: CharmData[]): Promise<CharmData[]> {
   }
 
   if (known.length === 0) {
-    const { data, error } = await supabase.from('charms').select(CHARM_COLUMNS);
+    const { data, error } = await supabase
+      .from('charms')
+      .select(CHARM_COLUMNS)
+      .order('created_at', { ascending: true });
     if (error) throw new Error(error.message);
     return data as CharmData[];
   }
@@ -57,7 +61,8 @@ export async function syncCharms(known: CharmData[]): Promise<CharmData[]> {
   const { data: added, error: addedError } = await supabase
     .from('charms')
     .select(CHARM_COLUMNS)
-    .in('id', missingIds);
+    .in('id', missingIds)
+    .order('created_at', { ascending: true });
   if (addedError) throw new Error(addedError.message);
 
   return [...kept, ...(added as CharmData[])];

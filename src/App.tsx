@@ -135,7 +135,7 @@ export function App() {
   const addButtonLabel = isTreeFull
     ? 'The tree is full'
     : isVisitorDone
-      ? `You've hung all ${MAX_CHARMS_PER_VISITOR} of your charms`
+      ? `You've hung ${MAX_CHARMS_PER_VISITOR} charms`
       : 'Add your charm';
 
   const subtitle = isLoading
