@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { createBowGeometry, mergeParts, paint, pinUv } from '../utils/craftGeometry';
 import { createWrapTexture, PLAIN_WRAP_UV, WRAP_V_MAX, type WrapPattern } from '../utils/giftWrap';
+import type { HeapPose } from '../utils/heapPlacement';
 import { getSharedFeltBump } from './DoodleCharm';
 
 export interface GiftSpec {
@@ -88,14 +89,14 @@ function createGiftGeometries({ size: [width, height, depth], ribbon, flatTop }:
 interface GiftProps {
   gift: GiftSpec;
   position: [number, number, number];
-  rotationY: number;
+  rotation: HeapPose['rotation'];
 }
 
 /**
  * One wrapped gift. The box and the lid (with its bow) are separate meshes in a
  * group named `gift:<id>`, so a gift can later be made clickable and opened.
  */
-export function Gift({ gift, position, rotationY }: GiftProps) {
+export function Gift({ gift, position, rotation }: GiftProps) {
   const [width, height] = gift.size;
   const { box, lid, boxHeight } = useMemo(() => createGiftGeometries(gift), [gift]);
   const material = useMemo(
@@ -113,7 +114,7 @@ export function Gift({ gift, position, rotationY }: GiftProps) {
   );
 
   return (
-    <group name={`gift:${gift.id}`} position={position} rotation={[0, rotationY, 0]}>
+    <group name={`gift:${gift.id}`} position={position} rotation={rotation}>
       <group
         position={gift.onSide ? [-height / 2, width / 2, 0] : [0, 0, 0]}
         rotation={[0, 0, gift.onSide ? -Math.PI / 2 : 0]}
