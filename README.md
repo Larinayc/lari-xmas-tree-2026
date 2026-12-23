@@ -44,6 +44,8 @@ The database enforces the limits, so they hold even for someone who skips the ap
 
 **Remove a charm:** in the Supabase dashboard, open **Table Editor → charms**, tick the row, and delete it. It disappears from everyone's tree and its spot opens up again.
 
+**Change the music:** open the playlist on Spotify, copy the part of its link after `/playlist/`, and swap it into `PLAYLIST_URI` in `src/components/MusicPlayer.tsx`.
+
 ## Local Supabase CLI (Optional)
 
 If you ever want to run Supabase locally via Docker instead of the cloud project:
