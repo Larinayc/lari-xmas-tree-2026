@@ -22,6 +22,8 @@ const PRINTS: PrintKind[] = [
 ];
 
 export const PAW_PRINT_VARIANTS = PRINTS.length;
+/** Pixels per print. Keep it a power of two, so smaller copies stay lined up. */
+export const PAW_PRINT_SIZE = 128;
 
 const TOE_SPOTS = [
   { x: 34, y: 59 },
@@ -34,7 +36,7 @@ const TOE_SPOTS = [
  * A row of cat paw prints as a height map, toes at the top. Red is how deep the
  * snow is pressed in, and green is a wider blur used for the snow pushed up around it.
  */
-export function createPawPrintTexture(size = 128): THREE.CanvasTexture {
+export function createPawPrintTexture(size = PAW_PRINT_SIZE): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = size * PAW_PRINT_VARIANTS;
   canvas.height = size;
@@ -89,12 +91,11 @@ export function createPawPrintTexture(size = 128): THREE.CanvasTexture {
       });
     };
 
-    press('#f00', 4);
+    press('#f00', 3);
     press('#0f0', 15);
   }
 
   const texture = new THREE.CanvasTexture(canvas);
-  texture.generateMipmaps = false;
-  texture.minFilter = THREE.LinearFilter;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
   return texture;
 }

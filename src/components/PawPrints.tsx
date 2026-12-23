@@ -2,16 +2,16 @@ import { useEffect, useMemo } from 'react';
 import { useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { SCENE_PALETTE } from '../theme/scenePalette';
-import { createPawPrintTexture, PAW_PRINT_VARIANTS } from '../utils/pawPrintTexture';
+import { createPawPrintTexture, PAW_PRINT_SIZE, PAW_PRINT_VARIANTS } from '../utils/pawPrintTexture';
 import { createRandom } from '../utils/random';
 import { shadeSnow, snowHeight } from '../utils/snowField';
 
 /** Width of the patch of snow each print disturbs. The paw itself is about 60% of it. */
-const PATCH_SIZE = 0.6;
-const PAW_STEP = 0.34;
+const PATCH_SIZE = 0.15;
+const PAW_STEP = 0.11;
 /** How far the left and right paws land from the middle of the track */
-const PAW_SPREAD = 0.09;
-const PRINT_DEPTH = 0.13;
+const PAW_SPREAD = 0.03;
+const PRINT_DEPTH = 0.039;
 
 // Crosses the snow from the left of the screen, then turns in to the clearing.
 // Tall screens show more ground in front of the tree, so the cat swings out wider.
@@ -23,8 +23,8 @@ const createCatPath = (isTall: boolean) =>
     ).map(([x, z]) => new THREE.Vector3(x, 0, z))
   );
 
-// Rough dents and half prints, with a clean one now and then
-const PRINT_ORDER = [2, 5, 1, 3, 4, 6, 0, 7, 1, 3, 0, 2, 6, 3, 0, 5];
+// Mostly readable paws, broken up by half prints and blobs
+const PRINT_ORDER = [0, 1, 6, 3, 0, 2, 1, 7, 0, 6, 5, 1, 0, 4, 6, 3, 1];
 
 function createTrackGeometry(isTall: boolean): THREE.BufferGeometry {
   const rand = createRandom(41);
@@ -42,7 +42,7 @@ function createTrackGeometry(isTall: boolean): THREE.BufferGeometry {
     const spot = path.getPointAt(along);
     const ahead = path.getTangentAt(along);
     const heading = Math.atan2(ahead.x, ahead.z) + (rand() - 0.5) * 0.7;
-    const spread = (i % 2 === 0 ? 1 : -1) * (PAW_SPREAD + (rand() - 0.5) * 0.08);
+    const spread = (i % 2 === 0 ? 1 : -1) * PAW_SPREAD * (1 + (rand() - 0.5) * 0.9);
     spot.x += ahead.z * spread;
     spot.z -= ahead.x * spread;
     const half = (PATCH_SIZE / 2) * (0.85 + rand() * 0.3);
@@ -54,7 +54,7 @@ function createTrackGeometry(isTall: boolean): THREE.BufferGeometry {
     for (const [side, front] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) {
       const x = spot.x + (Math.sin(heading) * front - Math.cos(heading) * side) * half;
       const z = spot.z + (Math.cos(heading) * front + Math.sin(heading) * side) * half;
-      positions.push(x, y + 0.012, z);
+      positions.push(x, y + 0.006, z);
       uvs.push(variant + (side + 1) / 2, (front + 1) / 2);
       headings.push(Math.sin(heading), Math.cos(heading));
       depths.push(depth, half * 2);
@@ -109,11 +109,13 @@ const FRAGMENT_SHADER = /* glsl */ `
   varying vec3 vToCamera;
   varying float vViewDepth;
 
+  float level;
+
   /** From -1 (pressed right down) to a little above 0 (snow pushed up around the print) */
   float heightAt(vec2 uv, float variant) {
     vec2 inside = clamp(uv, 0.02, 0.98);
-    vec2 press = texture2D(uPress, vec2((inside.x + variant) / VARIANTS, inside.y)).rg;
-    float hollow = smoothstep(0.08, 0.85, press.r);
+    vec2 press = textureLod(uPress, vec2((inside.x + variant) / VARIANTS, inside.y), level).rg;
+    float hollow = smoothstep(0.12, 0.75, press.r);
     return 0.5 * smoothstep(0.05, 0.6, press.g) * (1.0 - smoothstep(0.0, 0.35, press.r)) - hollow;
   }
 
@@ -125,6 +127,10 @@ const FRAGMENT_SHADER = /* glsl */ `
   void main() {
     float variant = min(floor(vUv.x), VARIANTS - 1.0);
     vec2 uv = vec2(vUv.x - variant, vUv.y);
+
+    // Use a smaller copy of the picture for far-off prints, so they don't flicker as the tree turns
+    vec2 across = fwidth(vUv) * PRESS_SIZE;
+    level = clamp(log2(max(mix(across.x, across.y, 0.5), 1.0)) - 0.5, 0.0, 3.0);
 
     // Follow the line of sight down into the snow until it meets the hollow's wall
     vec3 toCamera = normalize(vToCamera);
@@ -155,7 +161,7 @@ const FRAGMENT_SHADER = /* glsl */ `
     // Light comes from the tree's side, so the far wall is in shadow and the print reads as sunken
     float light = dot(normalize(vec3(-slope, 1.0)), normalize(vec3(toPrint(vec2(0.3, -0.65)), 0.7))) - 0.7;
     float hollow = clamp(-height, 0.0, 1.0);
-    float shadow = clamp(smoothstep(0.0, 0.7, hollow) * 0.42 - light * 0.5, 0.0, 1.0);
+    float shadow = clamp(smoothstep(0.0, 0.7, hollow) * 0.52 - light * 0.6, 0.0, 1.0);
     vec3 color = mix(vSnow, vSnow * uShade, shadow) * (1.0 + max(light, 0.0) * 0.4);
 
     vec2 rim = smoothstep(vec2(0.0), vec2(0.12), uv) * smoothstep(vec2(0.0), vec2(0.12), 1.0 - uv);
@@ -178,7 +184,7 @@ export function PawPrints({ treeDistance }: { treeDistance: { value: number } })
     const material = new THREE.ShaderMaterial({
       vertexShader: VERTEX_SHADER,
       fragmentShader: FRAGMENT_SHADER,
-      defines: { VARIANTS: PAW_PRINT_VARIANTS.toFixed(1) },
+      defines: { VARIANTS: PAW_PRINT_VARIANTS.toFixed(1), PRESS_SIZE: PAW_PRINT_SIZE.toFixed(1) },
       uniforms: {
         uPress: { value: texture },
         uShade: { value: new THREE.Color(SCENE_PALETTE.pawShade) },
