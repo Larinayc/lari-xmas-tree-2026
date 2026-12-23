@@ -2,7 +2,7 @@ import { useMemo, useRef, type ReactNode } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { LocateFixed, Maximize, ZoomIn, ZoomOut } from 'lucide-react';
 import type * as THREE from 'three';
-import { getMyCharmIds } from '../lib/myCharms';
+import { getMyCharmIds } from '../lib/visitorCharms';
 import type { CharmData } from '../types/charm';
 import { PaperTree } from './PaperTree';
 import { Snowfall } from './Snowfall';

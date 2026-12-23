@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Circle, Flower2, Heart, RotateCcw, Sparkles, Star, Trash2, X } from 'lucide-react';
+import { MAX_MESSAGE_LENGTH, MAX_NAME_LENGTH } from '../lib/charmsApi';
 import type { CharmShape } from '../types/charm';
 
 interface Point {
@@ -352,7 +353,7 @@ export function DoodleModal({
             <input
               id="charm-author"
               type="text"
-              maxLength={24}
+              maxLength={MAX_NAME_LENGTH}
               value={authorName}
               onChange={(e) => setAuthorName(e.target.value)}
               placeholder="e.g. Lari"
@@ -368,7 +369,7 @@ export function DoodleModal({
             <textarea
               id="charm-message"
               rows={2}
-              maxLength={140}
+              maxLength={MAX_MESSAGE_LENGTH}
               value={message}
               onChange={(e) => setMessage(e.target.value)}
               placeholder="Leave a little holiday note..."
