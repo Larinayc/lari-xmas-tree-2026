@@ -2,12 +2,15 @@ import { useCallback, useEffect, useImperativeHandle, useRef, type Ref } from 'r
 import { OrbitControls } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
+import { prefersReducedMotion } from '../utils/motion';
 
 type OrbitControlsImpl = React.ComponentRef<typeof OrbitControls>;
 
 export interface TreeControlsHandle {
   zoomBy: (factor: number) => void;
   focusCharm: (charmId: string) => void;
+  /** Turns to a spot in the scene and moves to `gap` in front of it, then returns after `holdMs` if given */
+  visit: (spot: THREE.Vector3Tuple, gap: number, holdMs?: number) => void;
   reset: () => void;
 }
 
@@ -63,10 +66,6 @@ function getFit(fov: number, width: number, height: number): { distance: number;
   return { distance: visibleHeight / 2 / tanHalfFov, y };
 }
 
-function prefersReducedMotion(): boolean {
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-}
-
 /**
  * Drag to turn, scroll or pinch to zoom, with a slow idle spin in the full view.
  * The camera orbits instead of the tree, so anything that should stay put relative
@@ -82,6 +81,8 @@ export function TreeControls({ ref }: { ref?: Ref<TreeControlsHandle> }) {
   const flightRef = useRef<View | null>(null);
   const isDraggingRef = useRef(false);
   const lastInputRef = useRef(-Infinity);
+  /** When to go back to the full view after a visit, unless the visitor moves the view first */
+  const returnAtRef = useRef(Infinity);
 
   const { distance: fitDistance, y: fitY } = getFit(
     camera.fov,
@@ -131,6 +132,7 @@ export function TreeControls({ ref }: { ref?: Ref<TreeControlsHandle> }) {
       if (!view) return;
       const target = { ...view, ...next };
       lastInputRef.current = performance.now();
+      returnAtRef.current = Infinity;
       if (prefersReducedMotion()) {
         applyView(target);
       } else {
@@ -138,6 +140,11 @@ export function TreeControls({ ref }: { ref?: Ref<TreeControlsHandle> }) {
       }
     },
     [applyView, getView]
+  );
+
+  const reset = useCallback(
+    () => flyTo({ y: fitY, polar: Math.PI / 2, distance: fitDistance }),
+    [fitDistance, fitY, flyTo]
   );
 
   useImperativeHandle(
@@ -160,15 +167,33 @@ export function TreeControls({ ref }: { ref?: Ref<TreeControlsHandle> }) {
           distance: THREE.MathUtils.clamp(Math.hypot(x, z) + FOCUS_GAP, MIN_DISTANCE, fitDistance),
         });
       },
-      reset: () => flyTo({ y: fitY, polar: Math.PI / 2, distance: fitDistance }),
+      visit: ([x, y, z], gap, holdMs) => {
+        const azimuth = Math.atan2(x, z);
+        if (prefersReducedMotion()) {
+          // Every move is a jump here, so only turn to the spot and keep the whole tree in view
+          flyTo({ y: fitY, azimuth, polar: Math.PI / 2, distance: fitDistance });
+          return;
+        }
+        flyTo({
+          y: THREE.MathUtils.clamp(y, LOWEST_Y, HIGHEST_Y),
+          azimuth,
+          // Look down a little at things on the ground, but not so far that they end up behind the button
+          polar: y < LOWEST_Y ? Math.PI * 0.48 : Math.PI / 2,
+          distance: THREE.MathUtils.clamp(Math.hypot(x, z) + gap, MIN_DISTANCE, fitDistance),
+        });
+        if (holdMs !== undefined) returnAtRef.current = performance.now() + holdMs;
+      },
+      reset,
     }),
-    [fitDistance, fitY, flyTo, getView, scene]
+    [fitDistance, fitY, flyTo, getView, reset, scene]
   );
 
   useFrame((_, delta) => {
     const controls = controlsRef.current;
     const view = getView();
     if (!controls || !view) return;
+
+    if (performance.now() > returnAtRef.current) reset();
 
     const flight = flightRef.current;
     if (flight) {
@@ -232,6 +257,7 @@ export function TreeControls({ ref }: { ref?: Ref<TreeControlsHandle> }) {
       onStart={() => {
         isDraggingRef.current = true;
         flightRef.current = null;
+        returnAtRef.current = Infinity;
       }}
       onEnd={() => {
         isDraggingRef.current = false;

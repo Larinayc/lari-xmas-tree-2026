@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeParts } from './craftGeometry';
 
-export type PlushToyKind = 'bunny' | 'bear' | 'lamb' | 'pudding';
+export type PlushToyKind = 'bunny' | 'bear' | 'lamb' | 'kitten' | 'panda' | 'pudding';
 export type PlushHeadKind = 'bunny' | 'bear' | 'lamb' | 'panda' | 'kitten';
 
 export interface PlushColors {
@@ -106,14 +106,15 @@ function getToyBalls(kind: PlushToyKind, { fur, soft }: PlushColors): Ball[] {
 
   const pile = 0.013;
   const headY = 0.2;
+  const limbs = kind === 'panda' ? DARK_FUR : fur;
 
   const balls: Ball[] = [
     // Slouchy, bottom-heavy body with long dangly arms and legs
     { at: [0, 0.066, -0.005], size: [0.074, 0.068, 0.066], color: fur, fur: pile },
     { at: [0, 0.115, -0.004], size: [0.052, 0.05, 0.047], color: fur, fur: pile },
-    ...pair((s) => ({ at: [s * 0.056, 0.026, 0.078], size: [0.025, 0.024, 0.062], rotate: [0, s * 0.42, 0], color: fur, fur: 0.009 })),
+    ...pair((s) => ({ at: [s * 0.056, 0.026, 0.078], size: [0.025, 0.024, 0.062], rotate: [0, s * 0.42, 0], color: limbs, fur: 0.009 })),
     ...pair((s) => ({ at: [s * 0.084, 0.036, 0.139], size: [0.017, 0.019, 0.006], rotate: [0, s * 0.42, 0], color: soft })),
-    ...pair((s) => ({ at: [s * 0.075, 0.085, 0.022], size: [0.019, 0.06, 0.02], rotate: [-0.35, 0, s * 0.42], color: fur, fur: 0.009 })),
+    ...pair((s) => ({ at: [s * 0.075, 0.085, 0.022], size: [0.019, 0.06, 0.02], rotate: [-0.35, 0, s * 0.42], color: limbs, fur: 0.009 })),
     // Big soft head with small, wide-set eyes
     { at: [0, headY, 0.012], size: [0.074, 0.062, 0.062], color: fur, fur: pile },
     ...pair((s) => ({ at: [s * 0.036, headY - 0.002, 0.079], size: [0.0075, 0.0085, 0.006], color: EYE })),
@@ -135,6 +136,24 @@ function getToyBalls(kind: PlushToyKind, { fur, soft }: PlushColors): Ball[] {
       ...pair((s) => ({ at: [s * 0.04, headY + 0.034, 0.006], size: [0.032, 0.028, 0.038], color: fur, fur: 0.018 })),
       ...pair((s) => ({ at: [s * 0.092, headY + 0.004, 0.008], size: [0.036, 0.015, 0.012], rotate: [0, 0, -s * 0.6], color: soft, fur: 0.005 })),
       { at: [0, headY - 0.01, 0.036], size: [0.052, 0.045, 0.046], color: soft, fur: 0.004 }
+    );
+  } else if (kind === 'kitten') {
+    balls.push(
+      ...pair((s) => ({ at: [s * 0.054, headY + 0.055, 0.004], size: [0.027, 0.036, 0.015], rotate: [0, 0, -s * 0.55], color: fur, fur: 0.009 })),
+      ...pair((s) => ({ at: [s * 0.053, headY + 0.053, 0.024], size: [0.014, 0.022, 0.005], rotate: [0, 0, -s * 0.55], color: BLUSH })),
+      { at: [0, headY - 0.022, 0.071], size: [0.027, 0.018, 0.018], color: soft, fur: 0.004 },
+      { at: [0, 0.075, 0.045], size: [0.044, 0.044, 0.028], color: soft, fur: 0.007 },
+      // Tail curling round from behind
+      { at: [0.085, 0.026, -0.03], size: [0.06, 0.018, 0.018], rotate: [0, 0.7, 0.15], color: fur, fur: 0.01 }
+    );
+  } else if (kind === 'panda') {
+    balls.push(
+      ...pair((s) => ({ at: [s * 0.056, headY + 0.056, 0.002], size: [0.026, 0.026, 0.016], color: DARK_FUR, fur: 0.01 })),
+      ...pair((s) => ({ at: [s * 0.036, headY - 0.003, 0.074], size: [0.019, 0.022, 0.011], rotate: [0, 0, s * 0.5], color: DARK_FUR })),
+      // Eyes again, in front of the patches, with a glint so they show
+      ...pair((s) => ({ at: [s * 0.036, headY - 0.002, 0.085], size: [0.0075, 0.0085, 0.005], color: EYE })),
+      ...pair((s) => ({ at: [s * 0.036 + 0.0025, headY + 0.0015, 0.0895], size: [0.0026, 0.003, 0.0015], color: '#ffffff' })),
+      { at: [0, headY - 0.02, 0.064], size: [0.024, 0.017, 0.02], color: soft, fur: 0.004 }
     );
   } else {
     balls.push(

@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Music, Share2, VolumeX } from 'lucide-react';
 import { CharmDetailModal } from './components/CharmDetailModal';
 import { DoodleModal, type DoodleSubmitPayload } from './components/DoodleModal';
 import { MusicPlayer } from './components/MusicPlayer';
 import { SnowyBunny, StitchedButton, WashiTape } from './components/Scrapbook';
+import { StuffieGiftModal } from './components/StuffieGiftModal';
 import { TreeScene } from './components/TreeScene';
 import {
   createCharm,
@@ -14,8 +15,15 @@ import {
 } from './lib/charmsApi';
 import { getInitialMusicOn, saveMusicOn } from './lib/musicPreference';
 import { getMyCharmIds, MAX_CHARMS_PER_VISITOR, saveMyCharmIds } from './lib/visitorCharms';
+import { getGiftedStuffies } from './utils/giftedStuffies';
 import { SCENE_PALETTE } from './theme/scenePalette';
 import type { CharmData } from './types/charm';
+
+/** What happens after a visitor hangs a charm: it floats on, they get a stuffie, the stuffie lands. */
+interface ThankYou {
+  charm: CharmData;
+  stage: 'hanging' | 'gift' | 'placing';
+}
 
 function addCharm(charms: CharmData[], charm: CharmData): CharmData[] {
   return charms.some((c) => c.id === charm.id) ? charms : [...charms, charm];
@@ -33,6 +41,7 @@ export function App() {
   const [copied, setCopied] = useState(false);
   const [myCharmIds, setMyCharmIds] = useState(getMyCharmIds);
   const [isMusicOn, setIsMusicOn] = useState(getInitialMusicOn);
+  const [thankYou, setThankYou] = useState<ThankYou | null>(null);
 
   // The latest charms, readable from the live-update callbacks below
   const charmsRef = useRef<CharmData[]>([]);
@@ -129,6 +138,8 @@ export function App() {
       // Always a new list, even if the live update delivered this charm first, so
       // the tree looks up the visitor's charms again
       updateCharms([...addCharm(charmsRef.current, created)]);
+      setSelectedCharm(null);
+      setThankYou({ charm: created, stage: 'hanging' });
       setIsModalOpen(false);
     } catch (err: unknown) {
       setSubmitError(err instanceof Error ? err.message : 'Failed to save charm');
@@ -139,6 +150,25 @@ export function App() {
       setIsSubmitting(false);
     }
   };
+
+  // Skip the thank-you if the charm is taken off the tree while it is being hung
+  const stage =
+    thankYou && charms.some((c) => c.id === thankYou.charm.id) ? thankYou.stage : null;
+  const isBeingThanked = stage === 'hanging' || stage === 'gift';
+
+  const handleCharmArrived = useCallback(
+    () => setThankYou((current) => current && { ...current, stage: 'gift' }),
+    []
+  );
+  const handleGiftClosed = useCallback(
+    () => setThankYou((current) => current && { ...current, stage: 'placing' }),
+    []
+  );
+
+  const stuffies = useMemo(() => getGiftedStuffies(myCharmIds), [myCharmIds]);
+  const newStuffie = stuffies.find((s) => s.charmId === thankYou?.charm.id) ?? null;
+  // The new one stays out of the scene until its pop-up is closed
+  const placedStuffies = isBeingThanked ? stuffies.filter((s) => s !== newStuffie) : stuffies;
 
   const isTreeFull = charms.length >= MAX_CHARMS;
   const showsFindMyCharm = charms.some((charm) => myCharmIds.includes(charm.id));
@@ -218,14 +248,21 @@ export function App() {
 
         {/* 3D Canvas */}
         <main className="h-full w-full">
-          <TreeScene charms={charms} onSelectCharm={setSelectedCharm} />
+          <TreeScene
+            charms={charms}
+            onSelectCharm={isBeingThanked ? undefined : setSelectedCharm}
+            arrivingCharm={stage === 'hanging' ? thankYou?.charm : null}
+            onCharmArrived={handleCharmArrived}
+            stuffies={placedStuffies}
+            landingStuffie={stage === 'placing' ? newStuffie : null}
+          />
         </main>
 
         {/* Bottom CTA */}
         <div className="pointer-events-none absolute inset-x-0 bottom-7 z-10 flex justify-center">
           <StitchedButton
             type="button"
-            disabled={isTreeFull || isVisitorDone}
+            disabled={isTreeFull || isVisitorDone || isBeingThanked}
             onClick={() => {
               setSubmitError(null);
               setIsModalOpen(true);
@@ -244,6 +281,13 @@ export function App() {
           errorMessage={submitError}
           onClose={() => setIsModalOpen(false)}
           onSubmit={handleCreateCharm}
+        />
+
+        {/* Thank-you pop-up with the stuffie they got */}
+        <StuffieGiftModal
+          design={stage === 'gift' && newStuffie ? newStuffie.design : null}
+          friendName={thankYou?.charm.author_name ?? ''}
+          onClose={handleGiftClosed}
         />
 
         {/* Charm Detail Modal (enlarged spinning 3D charm + 2D doodle + metadata) */}
