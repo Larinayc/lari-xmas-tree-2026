@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeParts } from './craftGeometry';
 
-export type PlushToyKind = 'bunny' | 'bear' | 'lamb' | 'panda' | 'pudding';
+export type PlushToyKind = 'bunny' | 'bear' | 'lamb' | 'pudding';
 export type PlushHeadKind = 'bunny' | 'bear' | 'lamb' | 'panda' | 'kitten';
 
 export interface PlushColors {
@@ -91,10 +91,12 @@ function createBall(ball: Ball, grow: number, shade: number, alpha: number): THR
   return geom;
 }
 
+const HEAD_FLATNESS = 0.45;
+
 const EYE = '#2b1d1a';
 const NOSE = '#d98a86';
 const BLUSH = '#eeb0a6';
-const DARK_FUR = '#5a4a48';
+const DARK_FUR = '#6f5f5c';
 
 const pair = (make: (side: number) => Ball): Ball[] => [make(-1), make(1)];
 
@@ -104,19 +106,18 @@ function getToyBalls(kind: PlushToyKind, { fur, soft }: PlushColors): Ball[] {
 
   const pile = 0.013;
   const headY = 0.2;
-  const limb = kind === 'panda' ? DARK_FUR : fur;
 
   const balls: Ball[] = [
     // Slouchy, bottom-heavy body with long dangly arms and legs
     { at: [0, 0.066, -0.005], size: [0.074, 0.068, 0.066], color: fur, fur: pile },
     { at: [0, 0.115, -0.004], size: [0.052, 0.05, 0.047], color: fur, fur: pile },
-    ...pair((s) => ({ at: [s * 0.056, 0.026, 0.078], size: [0.025, 0.024, 0.062], rotate: [0, s * 0.42, 0], color: limb, fur: 0.009 })),
+    ...pair((s) => ({ at: [s * 0.056, 0.026, 0.078], size: [0.025, 0.024, 0.062], rotate: [0, s * 0.42, 0], color: fur, fur: 0.009 })),
     ...pair((s) => ({ at: [s * 0.084, 0.036, 0.139], size: [0.017, 0.019, 0.006], rotate: [0, s * 0.42, 0], color: soft })),
-    ...pair((s) => ({ at: [s * 0.075, 0.085, 0.022], size: [0.019, 0.06, 0.02], rotate: [-0.35, 0, s * 0.42], color: limb, fur: 0.009 })),
+    ...pair((s) => ({ at: [s * 0.075, 0.085, 0.022], size: [0.019, 0.06, 0.02], rotate: [-0.35, 0, s * 0.42], color: fur, fur: 0.009 })),
     // Big soft head with small, wide-set eyes
     { at: [0, headY, 0.012], size: [0.074, 0.062, 0.062], color: fur, fur: pile },
     ...pair((s) => ({ at: [s * 0.036, headY - 0.002, 0.079], size: [0.0075, 0.0085, 0.006], color: EYE })),
-    { at: [0, headY - 0.012, 0.09], size: [0.009, 0.0065, 0.006], color: kind === 'bear' || kind === 'panda' ? EYE : NOSE },
+    { at: [0, headY - 0.012, 0.09], size: [0.009, 0.0065, 0.006], color: kind === 'bear' ? EYE : NOSE },
   ];
 
   if (kind === 'bunny') {
@@ -136,19 +137,11 @@ function getToyBalls(kind: PlushToyKind, { fur, soft }: PlushColors): Ball[] {
       { at: [0, headY - 0.01, 0.036], size: [0.052, 0.045, 0.046], color: soft, fur: 0.004 }
     );
   } else {
-    const ear = kind === 'panda' ? DARK_FUR : fur;
     balls.push(
-      ...pair((s) => ({ at: [s * 0.056, headY + 0.056, 0.002], size: [0.026, 0.026, 0.016], color: ear, fur: 0.01 })),
-      { at: [0, headY - 0.02, 0.064], size: [0.028, 0.021, 0.02], color: soft, fur: 0.005 }
+      ...pair((s) => ({ at: [s * 0.056, headY + 0.056, 0.002], size: [0.026, 0.026, 0.016], color: fur, fur: 0.01 })),
+      { at: [0, headY - 0.02, 0.064], size: [0.028, 0.021, 0.02], color: soft, fur: 0.005 },
+      { at: [0, 0.075, 0.045], size: [0.046, 0.046, 0.028], color: soft, fur: 0.007 }
     );
-    if (kind === 'panda') {
-      balls.push(
-        ...pair((s) => ({ at: [s * 0.037, headY - 0.002, 0.066], size: [0.019, 0.022, 0.012], rotate: [0, 0, s * 0.5], color: DARK_FUR, fur: 0.004 })),
-        ...pair((s) => ({ at: [s * 0.034, headY + 0.002, 0.0835], size: [0.0035, 0.0035, 0.003], color: '#ffffff' }))
-      );
-    } else {
-      balls.push({ at: [0, 0.075, 0.045], size: [0.046, 0.046, 0.028], color: soft, fur: 0.007 });
-    }
   }
   return balls;
 }
@@ -177,7 +170,7 @@ function getPuddingBalls({ fur, soft }: PlushColors): Ball[] {
     ...pair((s) => ({ at: [s * 0.034, 0.107, 0.106], size: [0.008, 0.009, 0.006], color: EYE })),
     ...pair((s) => ({ at: [s * 0.052, 0.09, 0.096], size: [0.011, 0.008, 0.006], color: BLUSH })),
     ...smile,
-    ...pair((s) => ({ at: [s * 0.045, 0.02, 0.1], size: [0.017, 0.017, 0.04], rotate: [0, s * 0.3, 0], color: '#5b3b2c', fur: 0.005 })),
+    ...pair((s) => ({ at: [s * 0.042, 0.03, 0.082], size: [0.018, 0.018, 0.042], rotate: [0, s * 0.3, 0], color: '#5b3b2c', fur: 0.005 })),
   ];
 }
 
@@ -186,12 +179,12 @@ function getPuddingBalls({ fur, soft }: PlushColors): Ball[] {
  * fur around a smooth little face, with wide-set eyes low down.
  */
 function getHeadBalls(kind: PlushHeadKind, { fur, soft }: PlushColors): Ball[] {
-  const pile = 0.018;
+  const pile = 0.014;
   const balls: Ball[] = [
     { at: [0, 0, -0.014], size: [0.088, 0.074, 0.06], color: fur, fur: pile },
     { at: [0, -0.012, 0.03], size: [0.07, 0.053, 0.056], color: soft },
-    ...pair((s) => ({ at: [s * 0.036, -0.016, 0.077], size: [0.0115, 0.0145, 0.007], color: EYE })),
-    ...pair((s) => ({ at: [s * 0.036 + 0.004, -0.01, 0.0835], size: [0.0042, 0.0048, 0.002], color: '#ffffff' })),
+    ...pair((s) => ({ at: [s * 0.036, -0.016, 0.077], size: [0.0095, 0.012, 0.007], color: EYE })),
+    ...pair((s) => ({ at: [s * 0.036 + 0.003, -0.011, 0.0835], size: [0.0034, 0.004, 0.002], color: '#ffffff' })),
     ...pair((s) => ({ at: [s * 0.047, -0.034, 0.066], size: [0.0125, 0.008, 0.006], color: BLUSH })),
     { at: [0, -0.026, 0.0855], size: [0.0075, 0.0055, 0.004], color: NOSE },
   ];
@@ -252,7 +245,10 @@ export function createPlushToy(kind: PlushToyKind, colors: PlushColors): PlushGe
   return buildPlush(getToyBalls(kind, colors), 5);
 }
 
-/** Heads are tiny on screen, so they get fewer layers of pile. */
+/** Heads are pressed fairly flat, like ornaments, and get fewer layers of pile as they are tiny. */
 export function createPlushHead(kind: PlushHeadKind, colors: PlushColors): PlushGeometries {
-  return buildPlush(getHeadBalls(kind, colors), 4);
+  const { body, pile } = buildPlush(getHeadBalls(kind, colors), 4);
+  body.scale(1, 1, HEAD_FLATNESS);
+  pile.scale(1, 1, HEAD_FLATNESS);
+  return { body, pile };
 }

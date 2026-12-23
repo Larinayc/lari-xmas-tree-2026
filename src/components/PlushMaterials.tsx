@@ -20,7 +20,6 @@ export function PlushPileMaterial() {
       map={getSharedPileTexture()}
       vertexColors
       alphaTest={0.5}
-      alphaToCoverage
       roughness={1}
     />
   );

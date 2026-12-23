@@ -1,7 +1,9 @@
 import { useMemo } from 'react';
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { createBowGeometry, mergeParts, paint, pinUv } from '../utils/craftGeometry';
 import { createWrapTexture, PLAIN_WRAP_UV, WRAP_V_MAX, type WrapPattern } from '../utils/giftWrap';
+import { getSharedFeltBump } from './DoodleCharm';
 
 export interface GiftSpec {
   id: string;
@@ -21,9 +23,12 @@ export interface GiftSpec {
 const PAPER_SPAN = 0.42;
 const BOW_HEIGHT = 0.085;
 
+/** Soft, padded-looking corners */
+const CORNER = 0.028;
+
 /** A box standing on y = 0, wrapped without stretching the pattern. */
 function createWrappedBox(width: number, height: number, depth: number): THREE.BufferGeometry {
-  const geom = new THREE.BoxGeometry(width, height, depth);
+  const geom = new RoundedBoxGeometry(width, height, depth, 3, Math.min(CORNER, height / 2.2));
   geom.translate(0, height / 2, 0);
   const uv = geom.attributes.uv;
   const faces = [
@@ -34,12 +39,13 @@ function createWrappedBox(width: number, height: number, depth: number): THREE.B
     [width, height],
     [width, height],
   ];
+  const perFace = uv.count / faces.length;
   for (let i = 0; i < uv.count; i++) {
-    const [across, up] = faces[Math.floor(i / 4)];
+    const [across, up] = faces[Math.floor(i / perFace)];
     uv.setXY(
       i,
-      Math.min(1, across / PAPER_SPAN) * uv.getX(i),
-      Math.min(WRAP_V_MAX, up / PAPER_SPAN) * uv.getY(i)
+      Math.min(1, across / PAPER_SPAN) * THREE.MathUtils.clamp(uv.getX(i), 0, 1),
+      Math.min(WRAP_V_MAX, up / PAPER_SPAN) * THREE.MathUtils.clamp(uv.getY(i), 0, 1)
     );
   }
   return paint(geom, '#ffffff');
@@ -54,10 +60,11 @@ function createGiftGeometries({ size: [width, height, depth], ribbon, flatTop }:
 
   /** Ribbon crossing over a box both ways, standing slightly proud of the paper */
   const bands = (w: number, h: number, d: number) => {
-    const proud = 0.006;
+    const proud = 0.007;
+    const round = Math.min(0.02, h / 2.2);
     return [
-      new THREE.BoxGeometry(band, h + proud, d + proud * 2),
-      new THREE.BoxGeometry(w + proud * 2, h + proud, band),
+      new RoundedBoxGeometry(band, h + proud, d + proud * 2, 2, round),
+      new RoundedBoxGeometry(w + proud * 2, h + proud, band, 2, round),
     ].map((geom) => plain(geom.translate(0, (h + proud) / 2, 0)));
   };
 
@@ -96,7 +103,9 @@ export function Gift({ gift, position, rotationY }: GiftProps) {
       new THREE.MeshStandardMaterial({
         map: createWrapTexture(gift.pattern, gift.paper, gift.ink),
         vertexColors: true,
-        roughness: 0.85,
+        roughness: 1,
+        bumpMap: getSharedFeltBump(),
+        bumpScale: 0.4,
         side: THREE.DoubleSide,
         shadowSide: THREE.BackSide,
       }),

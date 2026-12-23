@@ -3,7 +3,11 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 
 /** Merges parts that share the same attributes into one geometry, so they draw in one call. */
 export function mergeParts(parts: THREE.BufferGeometry[]): THREE.BufferGeometry {
-  const merged = mergeGeometries(parts);
+  // Rounded boxes come without an index, and merging needs all parts to match
+  const matching = parts.every((part) => part.index)
+    ? parts
+    : parts.map((part) => (part.index ? part.toNonIndexed() : part));
+  const merged = mergeGeometries(matching);
   parts.forEach((part) => part.dispose());
   if (!merged) throw new Error('Decoration parts have mismatched attributes');
   return merged;
@@ -125,6 +129,68 @@ export function createBowGeometry({
   knot.scale(0.85, 1.05, 0.8);
   knot.translate(0, 0, depth * 0.45);
   parts.push(pinUv(knot, 0.5, 0.5));
+
+  return mergeParts(parts);
+}
+
+/**
+ * A dainty bow tied from narrow ribbon, facing +z with its knot at the origin:
+ * two open loops and two long thin tails. Made for `createThreadLaceTexture()`.
+ */
+export function createThreadBowGeometry(width: number): THREE.BufferGeometry {
+  const ribbon = width * 0.17;
+  const parts: THREE.BufferGeometry[] = [];
+
+  /** Ribbon lying flat along a path, thinning towards the knot */
+  const lay = (path: (t: number) => THREE.Vector3, segments: number, repeat: number) =>
+    createRibbonStrip(
+      (t) => {
+        const p = path(t);
+        const ahead = path(Math.min(1, t + 0.01));
+        const behind = path(Math.max(0, t - 0.01));
+        const across = new THREE.Vector3(behind.y - ahead.y, ahead.x - behind.x, 0)
+          .normalize()
+          .multiplyScalar(ribbon / 2);
+        return [p.clone().sub(across), p.clone().add(across)];
+      },
+      segments,
+      repeat
+    );
+
+  for (const side of [-1, 1]) {
+    // Teardrop loop, drooping a little at its outer end
+    parts.push(
+      lay(
+        (t) => {
+          const turn = t * Math.PI * 2;
+          const out = (1 - Math.cos(turn)) / 2;
+          return new THREE.Vector3(
+            side * width * 0.45 * out,
+            width * (0.2 * Math.sin(turn) * Math.sqrt(out) + 0.08 * out),
+            width * 0.05 * (1 + Math.sin(turn))
+          );
+        },
+        28,
+        6
+      )
+    );
+    parts.push(
+      lay(
+        (t) =>
+          new THREE.Vector3(
+            side * width * (0.26 * t + 0.05 * Math.sin(t * Math.PI * 2)),
+            -width * (side > 0 ? 0.52 : 0.6) * t,
+            width * 0.05
+          ),
+        12,
+        4
+      )
+    );
+  }
+
+  const knot = new THREE.SphereGeometry(width * 0.075, 10, 8);
+  knot.translate(0, 0, width * 0.07);
+  parts.push(knot);
 
   return mergeParts(parts);
 }
