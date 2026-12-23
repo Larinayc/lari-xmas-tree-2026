@@ -1,27 +1,8 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-
-function createSnowflakeTexture(size = 64): THREE.CanvasTexture {
-  const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext('2d');
-
-  if (ctx) {
-    const half = size / 2;
-    const grad = ctx.createRadialGradient(half, half, 0, half, half, half);
-    grad.addColorStop(0, 'rgba(255, 252, 245, 1)');
-    grad.addColorStop(0.55, 'rgba(255, 250, 240, 0.7)');
-    grad.addColorStop(1, 'rgba(255, 250, 240, 0)');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, size, size);
-  }
-
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.needsUpdate = true;
-  return texture;
-}
+import { SCENE_PALETTE } from '../theme/scenePalette';
+import { GlowPoints } from './GlowPoints';
 
 interface FlakeData {
   speed: number;
@@ -29,13 +10,13 @@ interface FlakeData {
   phase: number;
 }
 
-export function Snowfall({ count = 95 }: { count?: number }) {
+export function Snowfall({ floor, count = 65 }: { floor: number; count?: number }) {
   const pointsRef = useRef<THREE.Points>(null);
 
-  const sprite = useMemo(() => createSnowflakeTexture(64), []);
-
-  const { positions, flakes } = useMemo(() => {
+  const { positions, sizes, phases, flakes } = useMemo(() => {
     const pos = new Float32Array(count * 3);
+    const size = new Float32Array(count);
+    const phase = new Float32Array(count);
     const meta: FlakeData[] = [];
 
     let seed = 2026;
@@ -50,20 +31,17 @@ export function Snowfall({ count = 95 }: { count?: number }) {
       pos[i * 3 + 2] = (rand() - 0.5) * 4.5;
 
       meta.push({
-        speed: 0.22 + rand() * 0.26,
+        speed: 0.24 + rand() * 0.22,
         freq: 0.8 + rand() * 1.1,
         phase: rand() * Math.PI * 2,
       });
+      // Mostly small flakes, with a few big soft ones
+      size[i] = 0.14 + rand() ** 2 * 0.16;
+      phase[i] = meta[i].phase;
     }
 
-    return { positions: pos, flakes: meta };
+    return { positions: pos, sizes: size, phases: phase, flakes: meta };
   }, [count]);
-
-  useEffect(() => {
-    return () => {
-      sprite.dispose();
-    };
-  }, [sprite]);
 
   useFrame(({ clock }, delta) => {
     if (!pointsRef.current) return;
@@ -80,7 +58,7 @@ export function Snowfall({ count = 95 }: { count?: number }) {
       x += Math.sin(t * flake.freq + flake.phase) * 0.16 * delta;
       z += Math.cos(t * flake.freq * 0.8 + flake.phase) * 0.1 * delta;
 
-      if (y < -0.4) {
+      if (y < floor) {
         y = 3.95;
       }
 
@@ -91,22 +69,16 @@ export function Snowfall({ count = 95 }: { count?: number }) {
   });
 
   return (
-    <points ref={pointsRef}>
-      <bufferGeometry>
-        <bufferAttribute
-          attach="attributes-position"
-          args={[positions, 3]}
-        />
-      </bufferGeometry>
-      <pointsMaterial
-        map={sprite}
-        size={0.075}
-        color="#fffaf0"
-        transparent
-        opacity={0.82}
-        depthWrite={false}
-        sizeAttenuation
-      />
-    </points>
+    <GlowPoints
+      ref={pointsRef}
+      positions={positions}
+      sizes={sizes}
+      phases={phases}
+      color={SCENE_PALETTE.snow}
+      opacity={0.9}
+      floor={floor}
+      twinkle={0.15}
+      core={0.4}
+    />
   );
 }
