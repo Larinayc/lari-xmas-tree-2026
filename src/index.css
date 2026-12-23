@@ -3,7 +3,7 @@
 @import "@fontsource/delius/400.css";
 
 /* Phones held sideways */
-@custom-variant short (@media (min-width: 40rem) and (max-height: 31rem));
+@custom-variant short (@media (orientation: landscape) and (min-width: 30rem) and (max-height: 31rem));
 
 @theme {
   --font-sans: "Delius", ui-rounded, system-ui, sans-serif;
