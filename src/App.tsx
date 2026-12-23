@@ -12,6 +12,7 @@ import {
   TreeFullError,
 } from './lib/charmsApi';
 import { getMyCharmIds, MAX_CHARMS_PER_VISITOR, saveMyCharmIds } from './lib/visitorCharms';
+import { SCENE_PALETTE } from './theme/scenePalette';
 import type { CharmData } from './types/charm';
 
 function addCharm(charms: CharmData[], charm: CharmData): CharmData[] {
@@ -157,10 +158,7 @@ export function App() {
   return (
     <div
       className="relative h-screen w-screen overflow-hidden select-none"
-      style={{
-        background:
-          'radial-gradient(circle at 50% 38%, #dcdcd8 0%, #b0b2ae 58%, #777a78 100%)',
-      }}
+      style={{ background: SCENE_PALETTE.backdrop.edge }}
     >
       {/* Stitching around the edge of the page */}
       <div
