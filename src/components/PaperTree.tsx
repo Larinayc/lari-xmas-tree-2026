@@ -176,7 +176,8 @@ function createRimCotton(tierGeometries: THREE.BufferGeometry[]): CottonTuft[] {
       const position = new THREE.Vector3().fromBufferAttribute(pos, rimStart + Math.floor(column));
       const next = new THREE.Vector3().fromBufferAttribute(pos, rimStart + Math.floor(column) + 1);
       position.lerp(next, column % 1).applyEuler(tilt);
-      position.y += tier.y;
+      // Low on the rim, so bows and charms above it stay clear
+      position.y += tier.y - 0.04;
       // Swells and thins slowly, so it reads as one piece rather than separate puffs
       const swell = Math.sin((i / count) * Math.PI * 2 * 9 + tier.seed);
       return { position, size: (0.19 + swell * 0.035) * (0.75 + tier.radiusBottom * 0.22) };
