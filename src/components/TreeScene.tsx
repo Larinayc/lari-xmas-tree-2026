@@ -24,7 +24,7 @@ function FollowCamera({ children }: { children: ReactNode }) {
 const stopPropagation = (e: { stopPropagation: () => void }) => e.stopPropagation();
 
 const CONTROL_BUTTON_CLASS =
-  'pointer-events-auto inline-flex h-10 w-10 items-center justify-center rounded-full border border-stone-400/40 bg-amber-50/85 text-stone-700 shadow-sm backdrop-blur-xs transition hover:bg-amber-50 active:scale-95';
+  'paper-button pointer-events-auto inline-flex h-10 w-10 items-center justify-center rounded-full active:scale-95';
 
 interface TreeSceneProps {
   charms: CharmData[];
@@ -94,11 +94,11 @@ export function TreeScene({ charms, onSelectCharm }: TreeSceneProps) {
       </Canvas>
 
       {myCharms.length > 0 && (
-        <div className="pointer-events-none absolute inset-x-0 bottom-22 flex justify-center sm:inset-x-6 sm:bottom-7 sm:justify-start">
+        <div className="pointer-events-none absolute inset-x-0 bottom-24 flex justify-center sm:inset-x-6 sm:bottom-7 sm:justify-start">
           <button
             type="button"
             onClick={handleFindMyCharm}
-            className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-stone-400/40 bg-amber-50/85 px-3.5 py-2 text-xs font-medium text-stone-700 shadow-sm backdrop-blur-xs transition hover:bg-amber-50 active:scale-95"
+            className="paper-button pointer-events-auto inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-sm active:scale-95"
           >
             <LocateFixed className="h-3.5 w-3.5" />
             {myCharms.length > 1 ? 'Find my charms' : 'Find my charm'}

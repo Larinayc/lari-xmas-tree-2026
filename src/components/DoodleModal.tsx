@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Circle, Flower2, Heart, RotateCcw, Sparkles, Star, Trash2, X } from 'lucide-react';
+import { Circle, Flower2, Heart, RotateCcw, Star, Trash2, X } from 'lucide-react';
 import { MAX_MESSAGE_LENGTH, MAX_NAME_LENGTH } from '../lib/charmsApi';
 import type { CharmShape } from '../types/charm';
+import { GiftTagButton, WashiTape } from './Scrapbook';
 
 interface Point {
   x: number;
@@ -54,6 +55,12 @@ const SHAPE_OPTIONS: { value: CharmShape; label: string; icon: typeof Circle }[]
 ];
 
 const CANVAS_SIZE = 512;
+
+const CAPTION_CLASS = 'mb-1.5 block text-sm text-ink-soft';
+const SMALL_BUTTON_CLASS =
+  'paper-button inline-flex h-8 items-center gap-1 rounded-md px-2 text-sm disabled:opacity-45';
+const FIELD_CLASS =
+  'w-full border-b-2 border-dashed border-ink-soft/60 bg-paper/70 px-3 py-2 text-base text-ink placeholder:text-ink-soft/80 focus:border-solid focus:border-berry focus:outline-none';
 
 export function DoodleModal({
   isOpen,
@@ -199,199 +206,200 @@ export function DoodleModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-stone-900/45 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#21151b]/65 p-4 backdrop-blur-xs"
       role="dialog"
       aria-modal="true"
       aria-labelledby="doodle-modal-title"
     >
-      <div className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-3xl border border-stone-300/80 bg-[#fbf5e6] p-5 text-stone-800 shadow-2xl">
-        <div className="mb-3 flex items-center justify-between">
-          <div>
-            <h2 id="doodle-modal-title" className="text-lg font-semibold tracking-tight">
-              Stitch a Felt Charm
-            </h2>
-            <p className="text-xs text-stone-600">
-              Doodle your ornament and hang it on the tree
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={isSubmitting}
-            className="rounded-full p-1.5 text-stone-500 transition hover:bg-stone-200/70 hover:text-stone-800"
-            aria-label="Close modal"
-          >
-            <X className="h-5 w-5" />
-          </button>
-        </div>
+      <div className="relative flex max-h-full w-full max-w-md flex-col">
+        <WashiTape className="-top-3 left-1/2 z-10 w-28 -translate-x-1/2 -rotate-2" />
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          {/* Square 2D Drawing Canvas */}
-          <div className="relative mx-auto aspect-square w-full max-w-[260px]">
-            <div
-              className="h-full w-full overflow-hidden rounded-2xl border-4 border-dashed border-amber-100/80 shadow-inner transition-colors"
-              style={{ backgroundColor: feltColor }}
+        <div className="paper-grain min-h-0 overflow-x-hidden overflow-y-auto overscroll-contain rounded-sm bg-page px-5 pt-6 pb-5 text-ink shadow-2xl">
+          <div className="mb-4 flex items-start justify-between gap-3">
+            <div>
+              <h2 id="doodle-modal-title" className="font-marker text-2xl leading-tight">
+                Make your charm
+              </h2>
+              <p className="text-sm text-ink-soft">Doodle on the felt, then sign your name</p>
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              disabled={isSubmitting}
+              className="paper-button inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full"
+              aria-label="Close modal"
             >
-              <canvas
-                ref={canvasRef}
-                width={CANVAS_SIZE}
-                height={CANVAS_SIZE}
-                onPointerDown={handlePointerDown}
-                onPointerMove={handlePointerMove}
-                onPointerUp={finishStroke}
-                onPointerCancel={finishStroke}
-                className="h-full w-full cursor-crosshair touch-none"
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+
+          <form onSubmit={handleSubmit} className="space-y-4">
+            {/* Square 2D Drawing Canvas, mounted like a photo print */}
+            <div className="photo-print relative mx-auto w-full max-w-[272px] -rotate-1 p-2.5">
+              <div
+                className="aspect-square w-full overflow-hidden outline-2 -outline-offset-6 outline-paper/70 outline-dashed transition-colors"
+                style={{ backgroundColor: feltColor }}
+              >
+                <canvas
+                  ref={canvasRef}
+                  width={CANVAS_SIZE}
+                  height={CANVAS_SIZE}
+                  onPointerDown={handlePointerDown}
+                  onPointerMove={handlePointerMove}
+                  onPointerUp={finishStroke}
+                  onPointerCancel={finishStroke}
+                  className="h-full w-full cursor-crosshair touch-none"
+                />
+              </div>
+
+              {!hasStrokes && (
+                <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                  <span className="font-marker text-2xl text-paper">Draw here</span>
+                </div>
+              )}
+            </div>
+
+            {/* Thread Color + Undo/Clear */}
+            <div className="flex items-end justify-between gap-2">
+              <div>
+                <span className={CAPTION_CLASS}>Thread</span>
+                <div className="flex items-center gap-1.5">
+                  {THREAD_COLORS.map((c) => (
+                    <button
+                      key={c.hex}
+                      type="button"
+                      onClick={() => setThreadColor(c.hex)}
+                      title={c.name}
+                      className={`sewing-button h-7 w-7 rounded-full transition-transform ${
+                        threadColor === c.hex
+                          ? 'ring-2 ring-berry ring-offset-2 ring-offset-page'
+                          : 'hover:scale-105'
+                      }`}
+                      style={{ backgroundColor: c.hex }}
+                      aria-label={`Thread color ${c.name}`}
+                      aria-pressed={threadColor === c.hex}
+                    />
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={handleUndo}
+                  disabled={!hasStrokes || isSubmitting}
+                  className={SMALL_BUTTON_CLASS}
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  Undo
+                </button>
+                <button
+                  type="button"
+                  onClick={handleClear}
+                  disabled={!hasStrokes || isSubmitting}
+                  className={SMALL_BUTTON_CLASS}
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  Clear
+                </button>
+              </div>
+            </div>
+
+            {/* Felt Color & Felt Shape */}
+            <div className="flex flex-wrap justify-between gap-x-2 gap-y-3">
+              <div>
+                <span className={CAPTION_CLASS}>Felt</span>
+                <div className="flex h-8 items-center gap-1.5">
+                  {FELT_COLORS.map((c) => (
+                    <button
+                      key={c.hex}
+                      type="button"
+                      onClick={() => setFeltColor(c.hex)}
+                      title={c.name}
+                      className={`h-7 w-7 rounded-md shadow-sm outline-1 -outline-offset-4 outline-paper/60 outline-dashed transition-transform focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-honey focus-visible:outline-solid ${
+                        feltColor === c.hex
+                          ? 'ring-2 ring-berry ring-offset-2 ring-offset-page'
+                          : 'hover:scale-105'
+                      }`}
+                      style={{ backgroundColor: c.hex }}
+                      aria-label={`Felt color ${c.name}`}
+                      aria-pressed={feltColor === c.hex}
+                    />
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <span className={CAPTION_CLASS}>Shape</span>
+                <div className="flex gap-1">
+                  {SHAPE_OPTIONS.map((opt) => {
+                    const Icon = opt.icon;
+                    const active = shape === opt.value;
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() => setShape(opt.value)}
+                        title={opt.label}
+                        aria-label={opt.label}
+                        aria-pressed={active}
+                        className={`inline-flex h-8 w-8 items-center justify-center rounded-md ${
+                          active ? 'bg-berry text-paper shadow-sm' : 'paper-button'
+                        }`}
+                      >
+                        <Icon className="h-4 w-4" />
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            {/* Author Name */}
+            <div>
+              <label htmlFor="charm-author" className={CAPTION_CLASS}>
+                Your name
+              </label>
+              <input
+                id="charm-author"
+                type="text"
+                maxLength={MAX_NAME_LENGTH}
+                value={authorName}
+                onChange={(e) => setAuthorName(e.target.value)}
+                placeholder="e.g. Lari"
+                className={FIELD_CLASS}
               />
             </div>
 
-            {!hasStrokes && (
-              <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-                <span className="rounded-full bg-stone-900/35 px-3 py-1 text-xs font-medium text-amber-50">
-                  Draw here
-                </span>
-              </div>
+            {/* Optional Holiday Message */}
+            <div>
+              <label htmlFor="charm-message" className={CAPTION_CLASS}>
+                A note (optional)
+              </label>
+              <textarea
+                id="charm-message"
+                rows={2}
+                maxLength={MAX_MESSAGE_LENGTH}
+                value={message}
+                onChange={(e) => setMessage(e.target.value)}
+                placeholder="Leave a little holiday note..."
+                className={`${FIELD_CLASS} block resize-none`}
+              />
+            </div>
+
+            {activeError && (
+              <p role="alert" className="bg-berry px-3 py-2 text-sm text-paper">
+                {activeError}
+              </p>
             )}
-          </div>
 
-          {/* Thread Color + Undo/Clear */}
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5">
-              <span className="mr-1 text-xs font-medium text-stone-600">Thread:</span>
-              {THREAD_COLORS.map((c) => (
-                <button
-                  key={c.hex}
-                  type="button"
-                  onClick={() => setThreadColor(c.hex)}
-                  title={c.name}
-                  className={`h-6 w-6 rounded-full border transition-transform ${
-                    threadColor === c.hex
-                      ? 'scale-110 border-stone-900 ring-2 ring-stone-800/30'
-                      : 'border-stone-400/60 hover:scale-105'
-                  }`}
-                  style={{ backgroundColor: c.hex }}
-                  aria-label={`Thread color ${c.name}`}
-                />
-              ))}
+            <div className="flex justify-center pt-1">
+              <GiftTagButton type="submit" disabled={isSubmitting}>
+                {isSubmitting ? 'Hanging it up...' : 'Hang your charm'}
+              </GiftTagButton>
             </div>
-
-            <div className="flex items-center gap-1">
-              <button
-                type="button"
-                onClick={handleUndo}
-                disabled={!hasStrokes || isSubmitting}
-                className="inline-flex items-center gap-1 rounded-lg border border-stone-300 bg-white/70 px-2.5 py-1 text-xs font-medium text-stone-700 hover:bg-white disabled:opacity-40"
-              >
-                <RotateCcw className="h-3.5 w-3.5" />
-                Undo
-              </button>
-              <button
-                type="button"
-                onClick={handleClear}
-                disabled={!hasStrokes || isSubmitting}
-                className="inline-flex items-center gap-1 rounded-lg border border-stone-300 bg-white/70 px-2.5 py-1 text-xs font-medium text-stone-700 hover:bg-white disabled:opacity-40"
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-                Clear
-              </button>
-            </div>
-          </div>
-
-          {/* Felt Shape & Felt Color */}
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <span className="mb-1.5 block text-xs font-medium text-stone-600">Felt Shape</span>
-              <div className="grid grid-cols-4 gap-1">
-                {SHAPE_OPTIONS.map((opt) => {
-                  const Icon = opt.icon;
-                  const active = shape === opt.value;
-                  return (
-                    <button
-                      key={opt.value}
-                      type="button"
-                      onClick={() => setShape(opt.value)}
-                      title={opt.label}
-                      className={`flex items-center justify-center rounded-lg border py-1.5 transition ${
-                        active
-                          ? 'border-stone-800 bg-stone-800 text-amber-50'
-                          : 'border-stone-300 bg-white/70 text-stone-700 hover:bg-white'
-                      }`}
-                    >
-                      <Icon className="h-4 w-4" />
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div>
-              <span className="mb-1.5 block text-xs font-medium text-stone-600">Felt Color</span>
-              <div className="flex items-center gap-1.5 pt-0.5">
-                {FELT_COLORS.map((c) => (
-                  <button
-                    key={c.hex}
-                    type="button"
-                    onClick={() => setFeltColor(c.hex)}
-                    title={c.name}
-                    className={`h-6 w-6 rounded-full border transition-transform ${
-                      feltColor === c.hex
-                        ? 'scale-110 border-stone-900 ring-2 ring-stone-800/30'
-                        : 'border-stone-400/50 hover:scale-105'
-                    }`}
-                    style={{ backgroundColor: c.hex }}
-                    aria-label={`Felt color ${c.name}`}
-                  />
-                ))}
-              </div>
-            </div>
-          </div>
-
-          {/* Author Name */}
-          <div>
-            <label htmlFor="charm-author" className="mb-1 block text-xs font-medium text-stone-600">
-              Your Name
-            </label>
-            <input
-              id="charm-author"
-              type="text"
-              maxLength={MAX_NAME_LENGTH}
-              value={authorName}
-              onChange={(e) => setAuthorName(e.target.value)}
-              placeholder="e.g. Lari"
-              className="w-full rounded-xl border border-stone-300 bg-white/85 px-3 py-2 text-sm text-stone-800 placeholder:text-stone-400 focus:border-stone-600 focus:outline-none"
-            />
-          </div>
-
-          {/* Optional Holiday Message */}
-          <div>
-            <label htmlFor="charm-message" className="mb-1 block text-xs font-medium text-stone-600">
-              Message <span className="font-normal text-stone-400">(optional)</span>
-            </label>
-            <textarea
-              id="charm-message"
-              rows={2}
-              maxLength={MAX_MESSAGE_LENGTH}
-              value={message}
-              onChange={(e) => setMessage(e.target.value)}
-              placeholder="Leave a little holiday note..."
-              className="w-full resize-none rounded-xl border border-stone-300 bg-white/85 px-3 py-2 text-sm text-stone-800 placeholder:text-stone-400 focus:border-stone-600 focus:outline-none"
-            />
-          </div>
-
-          {activeError && (
-            <p className="rounded-xl bg-red-100/80 px-3 py-2 text-xs font-medium text-red-800">
-              {activeError}
-            </p>
-          )}
-
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-stone-800 px-5 py-2.5 text-sm font-medium text-amber-50 shadow-md transition hover:bg-stone-700 disabled:opacity-60"
-          >
-            <Sparkles className="h-4 w-4" />
-            {isSubmitting ? 'Hanging on tree...' : 'Hang on the Tree'}
-          </button>
-        </form>
+          </form>
+        </div>
       </div>
     </div>
   );
