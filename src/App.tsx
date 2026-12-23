@@ -174,13 +174,13 @@ export function App() {
           <h1 className="font-marker text-[clamp(1.2rem,6.6vw,2.4rem)] leading-tight sm:text-[2.4rem] sm:leading-[1.05] short:text-[1.8rem]">
             Lari&rsquo;s 2026 <span className="whitespace-nowrap">Christmas Tree</span>
           </h1>
-          <p className="mt-1 text-sm leading-snug sm:mt-3 sm:text-base short:mt-1.5 short:text-sm">
+          <p className="mt-1 text-sm leading-snug max-[350px]:text-[0.8rem] sm:mt-3 sm:text-base short:mt-1.5 short:text-sm">
             {description}{' '}
             <span className="font-marker whitespace-nowrap sm:mt-1 sm:block sm:text-xl short:mt-0 short:inline short:text-base">
               Love, Lari
             </span>
           </p>
-          <p className="mt-1 text-sm leading-snug text-berry sm:mt-2 short:mt-1">{charmCount}</p>
+          <p className="mt-1 text-sm leading-snug max-[350px]:text-[0.8rem] text-berry sm:mt-2 short:mt-1">{charmCount}</p>
         </div>
         <WashiTape className="-top-3 left-1/2 w-24 -translate-x-1/2 rotate-2 sm:w-28" />
       </header>
