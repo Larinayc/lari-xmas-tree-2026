@@ -10,7 +10,7 @@ interface FlakeData {
   phase: number;
 }
 
-export function Snowfall({ count = 95 }: { count?: number }) {
+export function Snowfall({ count = 45 }: { count?: number }) {
   const pointsRef = useRef<THREE.Points>(null);
 
   const { positions, sizes, phases, flakes } = useMemo(() => {
@@ -31,12 +31,12 @@ export function Snowfall({ count = 95 }: { count?: number }) {
       pos[i * 3 + 2] = (rand() - 0.5) * 4.5;
 
       meta.push({
-        speed: 0.22 + rand() * 0.26,
+        speed: 0.14 + rand() * 0.16,
         freq: 0.8 + rand() * 1.1,
         phase: rand() * Math.PI * 2,
       });
       // Mostly small flakes, with a few big soft ones
-      size[i] = 0.1 + rand() ** 3 * 0.2;
+      size[i] = 0.14 + rand() ** 2 * 0.16;
       phase[i] = meta[i].phase;
     }
 
@@ -75,9 +75,9 @@ export function Snowfall({ count = 95 }: { count?: number }) {
       sizes={sizes}
       phases={phases}
       color={SCENE_PALETTE.snow}
-      opacity={0.7}
+      opacity={0.6}
       twinkle={0.35}
-      core={0.5}
+      core={0.15}
     />
   );
 }

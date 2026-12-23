@@ -1,9 +1,8 @@
-import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
-import { useFrame } from '@react-three/fiber';
+import { useEffect, useMemo } from 'react';
+import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { SCENE_PALETTE } from '../theme/scenePalette';
-import { createCottonTexture } from '../utils/cottonTexture';
-import { createPawPrintTexture } from '../utils/pawPrintTexture';
+import { createPawPrintTexture, PAW_PRINT_VARIANTS } from '../utils/pawPrintTexture';
 import { createRandom } from '../utils/random';
 import { CottonTufts, type CottonTuft } from './Cotton';
 
@@ -24,8 +23,7 @@ function snowHeight(x: number, z: number): number {
   const lip = smoothstep(fromEdge, 0, 0.16) * 0.05;
   const drifts =
     (0.5 + 0.5 * Math.sin(x * 1.1 + z * 0.5 + 1) * Math.sin(z * 0.9 - x * 0.3)) * 0.07;
-  const lumps = Math.sin(x * 4.3 + z * 1.7) * Math.sin(z * 4.9 - x * 2.1) * 0.012;
-  return lip + (drifts + lumps) * smoothstep(fromEdge, 0.05, 0.8);
+  return lip + drifts * smoothstep(fromEdge, 0.05, 0.8);
 }
 
 function createFieldGeometry(): THREE.BufferGeometry {
@@ -43,7 +41,6 @@ function createFieldGeometry(): THREE.BufferGeometry {
     const x = Math.cos(angle) * radius;
     const z = Math.sin(angle) * radius;
     pos.setXYZ(i, x, snowHeight(x, z), z);
-    uv.setXY(i, x * 0.45, z * 0.45);
   }
   geometry.computeVertexNormals();
   geometry.setAttribute('color', new THREE.BufferAttribute(createFieldShading(geometry), 3));
@@ -77,7 +74,6 @@ function createFieldShading(geometry: THREE.BufferGeometry): Float32Array {
 /** Cotton snow that melts into the evening behind the tree. */
 function createFieldMaterial() {
   const material = new THREE.MeshBasicMaterial({
-    map: createCottonTexture(),
     vertexColors: true,
     side: THREE.DoubleSide,
     transparent: true,
@@ -101,92 +97,100 @@ function createFieldMaterial() {
   return { material, treeDistance };
 }
 
+/** A soft cotton edge where the snow meets the clearing. */
 function createLipTufts(): CottonTuft[] {
-  const rand = createRandom(88);
-  const count = 170;
+  const count = 150;
   return Array.from({ length: count }, (_, i) => {
-    const angle = ((i + rand() * 0.9) / count) * Math.PI * 2;
-    const size = 0.14 + rand() * 0.12;
-    const radius = clearingEdge(angle) + 0.02 + rand() * 0.09;
+    const angle = (i / count) * Math.PI * 2;
+    const radius = clearingEdge(angle) + 0.05;
     return {
-      position: new THREE.Vector3(Math.cos(angle) * radius, size * 0.2, Math.sin(angle) * radius),
-      size,
-      warmth: 0.25,
+      position: new THREE.Vector3(Math.cos(angle) * radius, 0.03, Math.sin(angle) * radius),
+      size: 0.25 + Math.sin(angle * 7) * 0.03,
     };
   });
 }
 
-const PAW_SIZE = 0.21;
-const PAW_STEP = 0.27;
+const PAW_SIZE = 0.29;
+const PAW_STEP = 0.31;
 /** How far the left and right paws land from the middle of the track */
-const PAW_SPREAD = 0.075;
+const PAW_SPREAD = 0.08;
 
-// Wanders in from the front left and stops at the clearing
-const CAT_PATH = new THREE.CatmullRomCurve3([
-  new THREE.Vector3(-2.4, 0, 9.5),
-  new THREE.Vector3(-0.95, 0, 6.4),
-  new THREE.Vector3(-0.85, 0, 3.8),
-  new THREE.Vector3(-0.35, 0, 1.62),
-]);
+// Crosses the snow from the left of the screen, then turns in to the clearing.
+// Tall screens show more ground in front of the tree, so the cat swings out wider.
+const createCatPath = (isTall: boolean) =>
+  new THREE.CatmullRomCurve3(
+    (isTall
+      ? [[-9, 3.4], [-4.5, 4.6], [-2, 4.7], [-0.75, 3.7], [-0.25, 1.62]]
+      : [[-9, 1.6], [-5, 2.6], [-2.6, 2.55], [-1.1, 2.5], [-0.35, 1.6]]
+    ).map(([x, z]) => new THREE.Vector3(x, 0, z))
+  );
 
-function createPawPrints(): THREE.Matrix4[] {
-  const count = Math.floor(CAT_PATH.getLength() / PAW_STEP);
-  const print = new THREE.Object3D();
-  const up = new THREE.Vector3(0, 1, 0);
-  return Array.from({ length: count }, (_, i) => {
-    const point = CAT_PATH.getPointAt(i / count);
-    const heading = CAT_PATH.getTangentAt(i / count);
-    const side = new THREE.Vector3().crossVectors(up, heading);
-    point.addScaledVector(side, i % 2 === 0 ? PAW_SPREAD : -PAW_SPREAD);
-    print.position.set(point.x, snowHeight(point.x, point.z) + 0.006, point.z);
-    print.rotation.set(0, Math.atan2(heading.x, heading.z), 0);
-    print.updateMatrix();
-    return print.matrix.clone();
-  });
+// Mostly rough prints with the odd clean one, never the same twice in a row
+const PRINT_ORDER = [1, 4, 3, 0, 5, 2, 4, 1, 3, 5, 0, 4, 2, 3];
+
+function createTrackGeometry(isTall: boolean): THREE.BufferGeometry {
+  const rand = createRandom(41);
+  const path = createCatPath(isTall);
+  const count = Math.floor(path.getLength() / PAW_STEP);
+  const positions: number[] = [];
+  const uvs: number[] = [];
+  const indices: number[] = [];
+
+  for (let i = 0; i < count; i++) {
+    const along = Math.min(1, (i + (rand() - 0.5) * 0.35 + 0.2) / count);
+    const spot = path.getPointAt(along);
+    const ahead = path.getTangentAt(along);
+    const heading = Math.atan2(ahead.x, ahead.z) + (rand() - 0.5) * 0.35;
+    const spread = (i % 2 === 0 ? 1 : -1) * (PAW_SPREAD + (rand() - 0.5) * 0.04);
+    spot.x += ahead.z * spread;
+    spot.z -= ahead.x * spread;
+    const half = (PAW_SIZE / 2) * (0.88 + rand() * 0.24);
+    const variant = PRINT_ORDER[i % PRINT_ORDER.length];
+
+    // Toes (the top of the picture) point the way the cat is heading
+    for (const [side, front] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) {
+      const x = spot.x + (Math.sin(heading) * front - Math.cos(heading) * side) * half;
+      const z = spot.z + (Math.cos(heading) * front + Math.sin(heading) * side) * half;
+      positions.push(x, snowHeight(x, z) + 0.006, z);
+      uvs.push((variant + (side + 1) / 2) / PAW_PRINT_VARIANTS, (front + 1) / 2);
+    }
+    const first = i * 4;
+    indices.push(first, first + 2, first + 1, first + 2, first + 3, first + 1);
+  }
+
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geometry.setIndex(indices);
+  return geometry;
 }
 
 /** One track of cat paw prints pressed into the snow, heading for the presents. */
 function PawPrints() {
-  const meshRef = useRef<THREE.InstancedMesh>(null);
   const texture = useMemo(() => createPawPrintTexture(), []);
-  const prints = useMemo(() => createPawPrints(), []);
-  const geometry = useMemo(
-    // Toes point along +z, the way each print is turned to head
-    () => new THREE.PlaneGeometry(PAW_SIZE, PAW_SIZE).rotateX(-Math.PI / 2).rotateY(Math.PI),
-    []
-  );
+  const isTall = useThree(({ size }) => size.width < size.height * 0.9);
+  const geometry = useMemo(() => createTrackGeometry(isTall), [isTall]);
 
   useEffect(() => {
     return () => {
-      texture.dispose();
       geometry.dispose();
     };
-  }, [texture, geometry]);
+  }, [geometry]);
 
-  useLayoutEffect(() => {
-    const mesh = meshRef.current;
-    if (!mesh) return;
-    prints.forEach((matrix, i) => mesh.setMatrixAt(i, matrix));
-    mesh.instanceMatrix.needsUpdate = true;
-    mesh.computeBoundingSphere();
-  }, [prints]);
+  useEffect(() => () => texture.dispose(), [texture]);
 
   return (
-    <instancedMesh
-      ref={meshRef}
-      args={[geometry, undefined, prints.length]}
-      renderOrder={-1}
-      raycast={() => null}
-    >
+    <mesh geometry={geometry} renderOrder={-1} raycast={() => null}>
       <meshBasicMaterial
         map={texture}
         transparent
         depthWrite={false}
+        side={THREE.DoubleSide}
         polygonOffset
         polygonOffsetFactor={-4}
         polygonOffsetUnits={-4}
       />
-    </instancedMesh>
+    </mesh>
   );
 }
 
@@ -199,7 +203,6 @@ export function SnowyGround({ y }: { y: number }) {
   useEffect(() => {
     return () => {
       geometry.dispose();
-      material.map?.dispose();
       material.dispose();
     };
   }, [geometry, material]);

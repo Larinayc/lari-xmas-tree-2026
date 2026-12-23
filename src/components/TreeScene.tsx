@@ -58,7 +58,8 @@ export function TreeScene({ charms, onSelectCharm }: TreeSceneProps) {
   return (
     <div className="relative h-full w-full">
       <Canvas
-        shadows
+        shadows="soft"
+        flat
         dpr={[1, maxDpr]}
         camera={{ position: [0, 1.4, 7.05], fov: 38 }}
         gl={{ alpha: true, antialias: true }}
@@ -72,13 +73,15 @@ export function TreeScene({ charms, onSelectCharm }: TreeSceneProps) {
 
         <FollowCamera>
           {/* Dim evening light: bright enough to read the charms by */}
-          <hemisphereLight args={[SCENE_PALETTE.light.sky, SCENE_PALETTE.light.ground, 0.8]} />
+          <hemisphereLight args={[SCENE_PALETTE.light.sky, SCENE_PALETTE.light.ground, 1.9]} />
           <directionalLight
             position={[2.6, 4.5, 5]}
-            intensity={1.15}
+            intensity={1.5}
             color={SCENE_PALETTE.light.key}
             castShadow
             shadow-normalBias={0.02}
+            shadow-intensity={0.45}
+            shadow-radius={6}
             shadow-mapSize-width={1024}
             shadow-mapSize-height={1024}
             shadow-camera-near={1}
@@ -88,7 +91,7 @@ export function TreeScene({ charms, onSelectCharm }: TreeSceneProps) {
             shadow-camera-top={3.5}
             shadow-camera-bottom={-1}
           />
-          <directionalLight position={[-3, 2.5, -2.5]} intensity={0.8} color={SCENE_PALETTE.light.rim} />
+          <directionalLight position={[-3, 2.5, -2.5]} intensity={0.7} color={SCENE_PALETTE.light.rim} />
 
           <Snowfall />
         </FollowCamera>

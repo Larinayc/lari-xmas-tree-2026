@@ -2,7 +2,6 @@ import { useEffect, useMemo } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { SCENE_PALETTE } from '../theme/scenePalette';
-import { createWallNoiseTexture } from '../utils/paperTextures';
 
 const VERTEX_SHADER = /* glsl */ `
   varying vec2 vUv;
@@ -18,7 +17,6 @@ const FRAGMENT_SHADER = /* glsl */ `
   uniform vec3 uMid;
   uniform vec3 uEdge;
   uniform float uAspect;
-  uniform sampler2D uNoise;
   varying vec2 vUv;
 
   float hash(vec2 p) {
@@ -31,10 +29,8 @@ const FRAGMENT_SHADER = /* glsl */ `
     vec3 color = mix(uGlow, uMid, smoothstep(0.0, 0.5, d));
     color = mix(color, uEdge, smoothstep(0.38, 1.0, d));
 
-    // Mottled handmade paper with fine grain, which also hides banding
-    vec2 noise = texture2D(uNoise, vUv * vec2(uAspect, 1.0) * 1.4).rg - 0.5;
-    float grain = hash(gl_FragCoord.xy) - 0.5;
-    color *= 1.0 + noise.r * 0.1 + noise.g * 0.05 + grain * 0.05;
+    // A touch of grain hides the steps between such close shades
+    color += (hash(gl_FragCoord.xy) - 0.5) / 128.0;
 
     gl_FragColor = vec4(color, 1.0);
   }
@@ -42,11 +38,9 @@ const FRAGMENT_SHADER = /* glsl */ `
 
 const srgb = (hex: string) => new THREE.Color().setStyle(hex, THREE.LinearSRGBColorSpace);
 
-/** Dim papery evening sky with a pool of light behind the tree. Always fills the view. */
+/** Soft evening sky with a pool of light behind the tree. Always fills the view. */
 export function Backdrop() {
   const size = useThree((state) => state.size);
-
-  const noise = useMemo(() => createWallNoiseTexture(), []);
 
   const material = useMemo(
     () =>
@@ -58,19 +52,13 @@ export function Backdrop() {
           uMid: { value: srgb(SCENE_PALETTE.backdrop.mid) },
           uEdge: { value: srgb(SCENE_PALETTE.backdrop.edge) },
           uAspect: { value: 1 },
-          uNoise: { value: noise },
         },
         depthWrite: false,
       }),
-    [noise]
+    []
   );
 
-  useEffect(() => {
-    return () => {
-      material.dispose();
-      noise.dispose();
-    };
-  }, [material, noise]);
+  useEffect(() => () => material.dispose(), [material]);
 
   useFrame(() => {
     material.uniforms.uAspect.value = size.width / Math.max(size.height, 1);

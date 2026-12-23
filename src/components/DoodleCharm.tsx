@@ -159,7 +159,7 @@ export function DoodleCharm({ charm, position, angle, onSelect }: DoodleCharmPro
               roughness={0.96}
               metalness={0}
               bumpMap={feltBump}
-              bumpScale={5}
+              bumpScale={1.5}
             />
           </mesh>
 

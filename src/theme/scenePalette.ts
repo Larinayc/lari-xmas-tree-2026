@@ -1,9 +1,9 @@
 /** Colours for the snowy evening scene. Change these to re-light the whole tree. */
 export const SCENE_PALETTE = {
-  backdrop: { glow: '#53618a', mid: '#2a3553', edge: '#121a2e' },
+  backdrop: { glow: '#6b7aa8', mid: '#3d4a72', edge: '#232d4c' },
   light: {
-    sky: '#c9d6f5',
-    ground: '#3f4763',
+    sky: '#eef1ff',
+    ground: '#8f97bd',
     key: '#ffe2bd',
     rim: '#8fa8e0',
     fairy: '#ffae5c',
@@ -11,7 +11,8 @@ export const SCENE_PALETTE = {
   },
   bulb: '#fff0cc',
   snow: '#eef4ff',
-  snowField: { lit: '#f4f5fb', shaded: '#b3bfe2', far: '#5f6fa3' },
+  treeSnow: '#f6f8ff',
+  snowField: { lit: '#f1f3fc', shaded: '#cfd7f0', far: '#7383b5' },
   cottonWarm: '#ffe3bd',
-  clearing: '#6b5142',
+  clearing: '#a08474',
 } as const;
