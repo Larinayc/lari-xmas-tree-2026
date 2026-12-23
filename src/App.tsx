@@ -174,7 +174,7 @@ export function App() {
           </h1>
           <p className="mt-1 text-sm leading-snug max-[350px]:text-[0.8rem] sm:mt-3 sm:text-base short:mt-1.5 short:text-sm">
             {description}{' '}
-            <span className="font-marker whitespace-nowrap sm:mt-1 sm:block sm:text-xl short:mt-0 short:inline short:text-base">
+            <span className="font-marker text-[1.1em] leading-none whitespace-nowrap sm:mt-1 sm:block sm:leading-snug short:mt-0 short:inline">
               Love, Lari
             </span>
           </p>
