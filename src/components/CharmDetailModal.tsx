@@ -3,7 +3,8 @@ import { Canvas, useFrame } from '@react-three/fiber';
 import { X } from 'lucide-react';
 import * as THREE from 'three';
 import type { CharmData } from '../types/charm';
-import { createEmbroideredTexture } from '../utils/feltTextures';
+import { createEmbroideredTexture, getDoodleSize, isShapedDrawing } from '../utils/feltTextures';
+import { CharmFelt } from './CharmFelt';
 import { createPlushGeometry, getSharedFeltBump } from './DoodleCharm';
 import { WashiTape } from './Scrapbook';
 
@@ -21,6 +22,8 @@ function SpinningCharmPreview({ charm }: { charm: CharmData }) {
     () => createEmbroideredTexture(charm.image_data, charm.shape),
     [charm.image_data, charm.shape]
   );
+
+  const doodleSize = getDoodleSize(charm.image_data, charm.shape);
 
   useEffect(() => {
     return () => {
@@ -65,7 +68,7 @@ function SpinningCharmPreview({ charm }: { charm: CharmData }) {
 
       {/* Front embroidered doodle */}
       <mesh position={[0, 0, 0.04]}>
-        <planeGeometry args={[0.25, 0.25]} />
+        <planeGeometry args={[doodleSize, doodleSize]} />
         <meshStandardMaterial
           map={doodleTexture}
           transparent
@@ -78,7 +81,7 @@ function SpinningCharmPreview({ charm }: { charm: CharmData }) {
 
       {/* Back embroidered doodle */}
       <mesh position={[0, 0, -0.04]} rotation={[0, Math.PI, 0]}>
-        <planeGeometry args={[0.25, 0.25]} />
+        <planeGeometry args={[doodleSize, doodleSize]} />
         <meshStandardMaterial
           map={doodleTexture}
           transparent
@@ -184,19 +187,29 @@ export function CharmDetailModal({ charm, onClose }: CharmDetailModalProps) {
               )}
 
               <figure className="photo-print mx-auto w-32 shrink-0 rotate-2 p-2 pb-0 sm:w-44">
-                <div className="aspect-square p-2" style={{ backgroundColor: charm.rim_color }}>
-                  {charm.image_data.startsWith('data:image/') ? (
+                {isShapedDrawing(charm.image_data) ? (
+                  <CharmFelt shape={charm.shape} color={charm.rim_color}>
                     <img
                       src={charm.image_data}
                       alt={`Doodle by ${charm.author_name}`}
-                      className="h-full w-full object-contain"
+                      className="h-full w-full"
                     />
-                  ) : (
-                    <div className="flex h-full w-full items-center justify-center text-xs text-paper">
-                      {charm.image_data}
-                    </div>
-                  )}
-                </div>
+                  </CharmFelt>
+                ) : (
+                  <div className="aspect-square p-2" style={{ backgroundColor: charm.rim_color }}>
+                    {charm.image_data.startsWith('data:image/') ? (
+                      <img
+                        src={charm.image_data}
+                        alt={`Doodle by ${charm.author_name}`}
+                        className="h-full w-full object-contain"
+                      />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center text-xs text-paper">
+                        {charm.image_data}
+                      </div>
+                    )}
+                  </div>
+                )}
                 <figcaption className="py-2 text-center text-sm text-ink-soft">
                   The doodle
                 </figcaption>
