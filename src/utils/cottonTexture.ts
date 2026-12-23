@@ -16,9 +16,9 @@ export function createCottonTuftTexture(size = 128): THREE.CanvasTexture {
     ctx.fillRect(0, 0, size, size);
 
     const fade = ctx.createRadialGradient(half, half, 0, half, half, half);
-    fade.addColorStop(0, 'rgba(0, 0, 0, 0.75)');
-    fade.addColorStop(0.35, 'rgba(0, 0, 0, 0.6)');
-    fade.addColorStop(0.7, 'rgba(0, 0, 0, 0.18)');
+    fade.addColorStop(0, 'rgba(0, 0, 0, 0.88)');
+    fade.addColorStop(0.45, 'rgba(0, 0, 0, 0.74)');
+    fade.addColorStop(0.72, 'rgba(0, 0, 0, 0.22)');
     fade.addColorStop(1, 'rgba(0, 0, 0, 0)');
     ctx.globalCompositeOperation = 'destination-in';
     ctx.fillStyle = fade;

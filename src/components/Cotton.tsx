@@ -16,7 +16,7 @@ const VERTEX_SHADER = /* glsl */ `
   void main() {
     vec4 viewPosition = modelViewMatrix * vec4(position, 1.0);
     // Sit on top of the paper instead of being sliced by it
-    viewPosition.xyz *= 1.0 - aSize * 0.35 / max(length(viewPosition.xyz), 0.001);
+    viewPosition.xyz *= 1.0 - aSize * 0.12 / max(length(viewPosition.xyz), 0.001);
     gl_Position = projectionMatrix * viewPosition;
     gl_PointSize = aSize * uPixelsPerUnit / -viewPosition.z;
   }

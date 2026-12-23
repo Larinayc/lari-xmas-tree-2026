@@ -93,7 +93,7 @@ export function TreeScene({ charms, onSelectCharm }: TreeSceneProps) {
           />
           <directionalLight position={[-3, 2.5, -2.5]} intensity={0.7} color={SCENE_PALETTE.light.rim} />
 
-          <Snowfall />
+          <Snowfall floor={GROUND_Y} />
         </FollowCamera>
 
         <SnowyGround y={GROUND_Y} />

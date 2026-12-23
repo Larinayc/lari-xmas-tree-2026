@@ -71,7 +71,7 @@ function createDeckleConeGeometry(
     // Snow melts into the felt, reaching higher in some places than others
     const turn = Math.atan2(z, x);
     const reach = 0.42 + Math.sin(turn * 3 + seed) * 0.08 + Math.sin(turn * 5 - seed) * 0.05;
-    const snowiness = 1 - THREE.MathUtils.smoothstep((y + height / 2) / height, 0, reach);
+    const snowiness = 1 - THREE.MathUtils.smoothstep((y + height / 2) / height, reach * 0.2, reach * 0.95);
     vertexColor.lerpColors(felt, snow, snowiness * 0.9).toArray(colors, i * 3);
 
     if (r > 0.001) {

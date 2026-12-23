@@ -1,119 +1,100 @@
 import * as THREE from 'three';
 import { createRandom } from './random';
 
-/** Toes that show in each kind of print, from left to right. The last two are just dents. */
-const PRINTS = [
-  { toes: [0, 1, 2, 3], stretch: 1 },
-  { toes: [0, 1, 2], stretch: 1.05 },
-  { toes: [1, 2, 3], stretch: 1.15 },
-  { toes: [1, 2], stretch: 1.1 },
-  { toes: [], stretch: 1.3 },
-  { toes: [2], stretch: 1.45 },
+interface PrintKind {
+  /** Which toes pushed through, from left to right */
+  toes: number[];
+  /** How far the paw slid as it landed or lifted */
+  drag: number;
+  /** A back paw landing almost in the front paw's print */
+  double?: boolean;
+}
+
+const PRINTS: PrintKind[] = [
+  { toes: [0, 1, 2, 3], drag: 0 },
+  { toes: [0, 1, 3], drag: 14 },
+  { toes: [1, 2], drag: 26 },
+  { toes: [], drag: 10 },
+  { toes: [2, 3], drag: 0, double: true },
+  { toes: [], drag: 34 },
+  { toes: [0, 1, 2], drag: 6 },
+  { toes: [1], drag: 18, double: true },
 ];
 
 export const PAW_PRINT_VARIANTS = PRINTS.length;
 
 const TOE_SPOTS = [
-  { x: 29, y: 60, tilt: -0.45 },
-  { x: 49, y: 38, tilt: -0.15 },
-  { x: 79, y: 38, tilt: 0.15 },
-  { x: 99, y: 60, tilt: 0.45 },
+  { x: 34, y: 59 },
+  { x: 52, y: 40 },
+  { x: 77, y: 39 },
+  { x: 94, y: 58 },
 ];
 
 /**
- * A row of cat paw prints in snow, toes at the top, each pressed in a little
- * differently. Shading makes them look sunken: a dark near wall, a pale far
- * wall, and soft snow pushed up around the outside.
+ * A row of cat paw prints as a height map, toes at the top. Red is how deep the
+ * snow is pressed in, and green is a wider blur used for the snow pushed up around it.
  */
 export function createPawPrintTexture(size = 128): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = size * PAW_PRINT_VARIANTS;
   canvas.height = size;
   const ctx = canvas.getContext('2d');
-  const rand = createRandom(907);
-
-  /** The outline of one print, in soft-edged white. Blur comes from shadows, which every browser has. */
-  const stamp = ({ toes, stretch }: (typeof PRINTS)[number]): HTMLCanvasElement => {
-    const print = document.createElement('canvas');
-    print.width = size;
-    print.height = size;
-    const c = print.getContext('2d');
-    if (!c) return print;
-    c.scale(size / 128, size / 128);
-    c.shadowColor = '#fff';
-    c.shadowBlur = (4 * size) / 128;
-    // Draw out of view, so only the soft shadow lands on the canvas
-    c.shadowOffsetX = size * 4;
-    c.translate(-512, 0);
-    c.fillStyle = '#fff';
-
-    // Uneven pad, dragged longer when the paw slid
-    c.beginPath();
-    const steps = 14;
-    for (let i = 0; i <= steps; i++) {
-      const angle = ((i % steps) / steps) * Math.PI * 2;
-      const wobble = 1 + Math.sin(angle * 3 + toes.length) * 0.1 + Math.sin(angle * 5 + stretch * 9) * 0.05;
-      const x = 64 + Math.cos(angle) * 25 * wobble;
-      const y = 80 + Math.sin(angle) * 19 * wobble * stretch;
-      if (i === 0) c.moveTo(x, y);
-      else c.lineTo(x, y);
-    }
-    c.fill();
-
-    for (const toe of toes) {
-      const { x, y, tilt } = TOE_SPOTS[toe];
-      const scale = 0.75 + rand() * 0.4;
-      c.beginPath();
-      c.ellipse(x + (rand() - 0.5) * 7, y + (rand() - 0.5) * 8, 9 * scale, 12 * scale, tilt + (rand() - 0.5) * 0.4, 0, Math.PI * 2);
-      c.fill();
-    }
-    return print;
-  };
-
-  /** The same outline filled with a colour. */
-  const tint = (print: HTMLCanvasElement, color: string): HTMLCanvasElement => {
-    const layer = document.createElement('canvas');
-    layer.width = size;
-    layer.height = size;
-    const c = layer.getContext('2d');
-    if (!c) return layer;
-    c.drawImage(print, 0, 0);
-    c.globalCompositeOperation = 'source-in';
-    c.fillStyle = color;
-    c.fillRect(0, 0, size, size);
-    return layer;
-  };
 
   if (ctx) {
-    const px = size / 128;
-    PRINTS.forEach((kind, i) => {
-      const print = stamp(kind);
-      const left = i * size;
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.globalCompositeOperation = 'lighten';
+    ctx.scale(size / 128, size / 128);
 
-      // Snow pushed up around the print
-      ctx.globalAlpha = 0.8;
-      const lip = tint(print, '#ffffff');
-      ctx.drawImage(lip, left - 5 * px, -5 * px, size + 10 * px, size + 10 * px);
+    const press = (color: string, blur: number) => {
+      // The same seed both times, so the two channels line up
+      const rand = createRandom(4242);
+      const farAway = 4000;
+      ctx.shadowColor = color;
+      ctx.shadowBlur = (blur * size) / 128;
+      // Draw out of view, so only the soft shadow lands on the canvas. Unlike
+      // canvas blur filters, shadows work in every browser.
+      ctx.shadowOffsetX = (farAway * size) / 128;
+      ctx.fillStyle = '#fff';
 
-      // The hollow: shadowed floor, then walls that catch or lose the light
-      const hollow = document.createElement('canvas');
-      hollow.width = size;
-      hollow.height = size;
-      const h = hollow.getContext('2d');
-      if (!h) return;
-      h.drawImage(tint(print, '#7686bb'), 0, 0);
-      h.globalCompositeOperation = 'source-atop';
-      h.fillStyle = '#3f4e88';
-      h.fillRect(0, 0, size, size);
-      h.drawImage(tint(print, '#7686bb'), 3 * px, -7 * px);
-      h.drawImage(tint(print, '#a3b1da'), 5 * px, -15 * px);
-      ctx.globalAlpha = 0.95;
-      ctx.drawImage(hollow, left, 0);
-    });
+      /** A crumbly dent rather than a clean oval */
+      const dent = (x: number, y: number, rx: number, ry: number) => {
+        const corners = 11;
+        const lean = rand() * Math.PI * 2;
+        ctx.beginPath();
+        for (let i = 0; i < corners; i++) {
+          const angle = (i / corners) * Math.PI * 2;
+          const crumble = 0.8 + rand() * 0.32 + Math.sin(angle * 2 + lean) * 0.1;
+          ctx.lineTo(x - farAway + Math.cos(angle) * rx * crumble, y + Math.sin(angle) * ry * crumble);
+        }
+        ctx.closePath();
+        ctx.fill();
+      };
+
+      PRINTS.forEach(({ toes, drag, double }, i) => {
+        const left = i * 128;
+        const pad = { x: left + 64 + (rand() - 0.5) * 6, y: 78 + (rand() - 0.5) * 4 };
+        dent(pad.x, pad.y, 18 + rand() * 4, 14 + rand() * 4);
+        for (const toe of toes) {
+          const { x, y } = TOE_SPOTS[toe];
+          const width = 5.5 + rand() * 3.5;
+          dent(left + x + (rand() - 0.5) * 7, y + (rand() - 0.5) * 7, width, width * (1 + rand() * 0.5));
+        }
+        // A trail behind the paw, thinning out
+        for (let slid = 5; slid < drag; slid += 5) {
+          const thin = 1 - slid / (drag + 8);
+          dent(pad.x + (rand() - 0.5) * 4, pad.y + 8 + slid * 0.7, 12 * thin, 8 * thin);
+        }
+        if (double) dent(pad.x + 9, pad.y - 17, 14, 12);
+      });
+    };
+
+    press('#f00', 4);
+    press('#0f0', 15);
   }
 
   const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 4;
+  texture.generateMipmaps = false;
+  texture.minFilter = THREE.LinearFilter;
   return texture;
 }

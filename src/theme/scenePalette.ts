@@ -13,6 +13,7 @@ export const SCENE_PALETTE = {
   snow: '#eef4ff',
   treeSnow: '#f6f8ff',
   snowField: { lit: '#f1f3fc', shaded: '#cfd7f0', far: '#7383b5' },
+  pawShade: '#7884ad',
   cottonWarm: '#ffe3bd',
   clearing: '#a08474',
 } as const;

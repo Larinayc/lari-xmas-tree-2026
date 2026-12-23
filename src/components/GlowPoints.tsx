@@ -9,6 +9,7 @@ const VERTEX_SHADER = /* glsl */ `
   uniform float uPixelsPerUnit;
   uniform float uTwinkle;
   uniform float uLift;
+  uniform float uFloor;
   varying float vBrightness;
 
   void main() {
@@ -18,6 +19,7 @@ const VERTEX_SHADER = /* glsl */ `
     gl_Position = projectionMatrix * viewPosition;
     gl_PointSize = aSize * uPixelsPerUnit / -viewPosition.z;
     vBrightness = 1.0 - uTwinkle * (0.5 + 0.5 * sin(uTime * 1.3 + aPhase));
+    vBrightness *= smoothstep(uFloor + 0.1, uFloor + 0.5, position.y);
   }
 `;
 
@@ -51,6 +53,8 @@ interface GlowPointsProps {
   /** Strength of the solid dot in the middle, from 0 (all haze) to 1 */
   core?: number;
   lift?: number;
+  /** Height where points melt away, so they never get cut in half by the ground */
+  floor?: number;
 }
 
 /**
@@ -67,6 +71,7 @@ export function GlowPoints({
   twinkle = 0,
   core = 0,
   lift = 0,
+  floor = -1000,
 }: GlowPointsProps) {
   const gl = useThree((state) => state.gl);
 
@@ -83,12 +88,13 @@ export function GlowPoints({
           uTwinkle: { value: twinkle },
           uCore: { value: core },
           uLift: { value: lift },
+          uFloor: { value: floor },
         },
         transparent: true,
         depthWrite: false,
         blending: THREE.AdditiveBlending,
       }),
-    [color, opacity, twinkle, core, lift]
+    [color, opacity, twinkle, core, lift, floor]
   );
 
   useEffect(() => () => material.dispose(), [material]);
