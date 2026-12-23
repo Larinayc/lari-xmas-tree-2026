@@ -116,10 +116,10 @@ export function CharmDetailModal({ charm, onClose }: CharmDetailModalProps) {
       onClick={onClose}
     >
       <div
-        className="w-full max-w-2xl rounded-3xl border border-stone-300/80 bg-[#fbf5e6] p-5 text-stone-800 shadow-2xl"
+        className="flex max-h-full w-full max-w-2xl flex-col rounded-3xl border border-stone-300/80 bg-[#fbf5e6] p-5 text-stone-800 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="mb-4 flex items-center justify-between">
+        <div className="mb-4 flex shrink-0 items-center justify-between">
           <div>
             <h2 id="charm-detail-title" className="text-lg font-semibold tracking-tight">
               Felt Charm by {charm.author_name}
@@ -138,7 +138,7 @@ export function CharmDetailModal({ charm, onClose }: CharmDetailModalProps) {
           </button>
         </div>
 
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+        <div className="grid min-h-0 grid-cols-1 gap-5 overflow-y-auto overscroll-contain sm:grid-cols-2">
           {/* Left: Enlarged spinning 3D double-sided charm */}
           <div className="flex flex-col items-center">
             <div
