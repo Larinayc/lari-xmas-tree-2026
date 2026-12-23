@@ -143,7 +143,7 @@ export function App() {
   const description =
     isTreeFull || isVisitorDone
       ? "Thank you for being part of my year, and now my tree! Merry Christmas and happy holidays <3"
-      : "I loved sharing this year with you, and I'd love to have you on my tree! Doodle a charm and hang it up for me. Merry Christmas and happy holidays <3";
+      : "Hi friend ~ I loved sharing this year with you, and I'd love to have something from you on my Christmas tree! Doodle a charm and hang it up for me\u00a0:) Merry Christmas and happy holidays\u00a0<3";
 
   const charmCount = isLoading
     ? 'Unpacking the charms...'
