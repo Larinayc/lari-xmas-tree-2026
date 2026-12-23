@@ -42,7 +42,7 @@ const FRAGMENT_SHADER = /* glsl */ `
 
 const srgb = (hex: string) => new THREE.Color().setStyle(hex, THREE.LinearSRGBColorSpace);
 
-/** Dim papery wall with a pool of warm light behind the tree. Always fills the view. */
+/** Dim papery evening sky with a pool of light behind the tree. Always fills the view. */
 export function Backdrop() {
   const size = useThree((state) => state.size);
 

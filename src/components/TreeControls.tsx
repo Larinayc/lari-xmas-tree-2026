@@ -47,7 +47,7 @@ function getFitDistance(fov: number, aspect: number): number {
   return Math.max(visibleHeight / 2 / tanHalfFov, minVisibleWidth / 2 / (tanHalfFov * aspect));
 }
 
-export function prefersReducedMotion(): boolean {
+function prefersReducedMotion(): boolean {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 

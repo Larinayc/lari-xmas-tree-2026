@@ -1,17 +1,18 @@
-/** Colours for the candlelit scene. Change these to re-light the whole tree. */
+/** Colours for the snowy evening scene. Change these to re-light the whole tree. */
 export const SCENE_PALETTE = {
-  backdrop: { glow: '#8a5648', mid: '#4a2d33', edge: '#21151b' },
+  backdrop: { glow: '#53618a', mid: '#2a3553', edge: '#121a2e' },
   light: {
-    sky: '#ffdcb8',
-    ground: '#6b4038',
+    sky: '#c9d6f5',
+    ground: '#3f4763',
     key: '#ffe2bd',
-    rim: '#e8a08c',
+    rim: '#8fa8e0',
     fairy: '#ffae5c',
     star: '#ffa94d',
   },
   bulb: '#fff0cc',
-  snow: '#fff1dc',
-  snowBlanket: '#e9d3c4',
-  angel: '#ffe3c2',
-  paperEdge: '#f3e8da',
+  snow: '#eef4ff',
+  cotton: '#ffffff',
+  cottonShade: '#b9c4e6',
+  cottonWarm: '#ffe3bd',
+  clearing: '#6b5142',
 } as const;

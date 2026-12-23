@@ -4,13 +4,12 @@ import { Canvas, useFrame } from '@react-three/fiber';
 import { LocateFixed, Maximize, ZoomIn, ZoomOut } from 'lucide-react';
 import type * as THREE from 'three';
 import { SCENE_PALETTE } from '../theme/scenePalette';
-import { createSoftDiscTexture } from '../utils/glowTextures';
 import { getMyCharmIds } from '../lib/visitorCharms';
 import type { CharmData } from '../types/charm';
 import { Backdrop } from './Backdrop';
-import { BackgroundAngels } from './BackgroundAngels';
 import { PaperTree } from './PaperTree';
 import { Snowfall } from './Snowfall';
+import { SnowyGround } from './SnowyGround';
 import { TreeControls, type TreeControlsHandle } from './TreeControls';
 
 /** Keeps its children fixed relative to the viewer while the camera orbits the tree. */
@@ -27,23 +26,6 @@ function FollowCamera({ children }: { children: ReactNode }) {
 }
 
 const GROUND_Y = -0.055;
-
-/** Pale snow under the tree, fading into the dark. Catches the tree's shadow. */
-function SnowBlanket() {
-  const softEdge = useMemo(() => createSoftDiscTexture(), []);
-  return (
-    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, GROUND_Y, 0]} receiveShadow>
-      <circleGeometry args={[2.4, 48]} />
-      <meshStandardMaterial
-        color={SCENE_PALETTE.snowBlanket}
-        alphaMap={softEdge}
-        transparent
-        depthWrite={false}
-        roughness={1}
-      />
-    </mesh>
-  );
-}
 
 const stopPropagation = (e: { stopPropagation: () => void }) => e.stopPropagation();
 
@@ -89,7 +71,7 @@ export function TreeScene({ charms, onSelectCharm }: TreeSceneProps) {
         <TreeControls ref={controlsRef} />
 
         <FollowCamera>
-          {/* Dim, warm evening light: bright enough to read the charms by */}
+          {/* Dim evening light: bright enough to read the charms by */}
           <hemisphereLight args={[SCENE_PALETTE.light.sky, SCENE_PALETTE.light.ground, 0.8]} />
           <directionalLight
             position={[2.6, 4.5, 5]}
@@ -108,12 +90,10 @@ export function TreeScene({ charms, onSelectCharm }: TreeSceneProps) {
           />
           <directionalLight position={[-3, 2.5, -2.5]} intensity={0.8} color={SCENE_PALETTE.light.rim} />
 
-          <BackgroundAngels />
-
           <Snowfall />
         </FollowCamera>
 
-        <SnowBlanket />
+        <SnowyGround y={GROUND_Y} />
 
         {/* The paper blocks clicks, so charms hidden behind the tree can't be opened through it */}
         <group onClick={stopPropagation} onPointerOver={stopPropagation}>

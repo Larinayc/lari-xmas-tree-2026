@@ -4,6 +4,8 @@ import { SCENE_PALETTE } from '../theme/scenePalette';
 import { createCardboardTexture, createPaperFiberTexture, createPaperGrainTexture } from '../utils/paperTextures';
 import { getTreeSlot } from '../utils/treeSlots';
 import type { CharmData } from '../types/charm';
+import { createRandom } from '../utils/random';
+import { CottonTufts, type CottonTuft } from './Cotton';
 import { DoodleCharm } from './DoodleCharm';
 import { FairyLights } from './FairyLights';
 import { StarGlow } from './StarGlow';
@@ -28,6 +30,9 @@ const TIER_SPECS: TierSpec[] = [
   { y: 2.44, radiusBottom: 0.5, radiusTop: 0.05, height: 0.56, color: '#43694b', tiltX: 0.01, tiltZ: 0.012, rotY: 3.1, seed: 71 },
 ];
 
+const RADIAL_SEGMENTS = 72;
+const HEIGHT_SEGMENTS = 14;
+
 /**
  * Builds a hand-cut, deckle-edged paper cone with subtle scissor-snip scallops
  * and carved-in pockets wherever a hanging charm sits so charms are fully exposed.
@@ -37,14 +42,12 @@ function createDeckleConeGeometry(
   charmPockets: THREE.Vector3[]
 ): THREE.BufferGeometry {
   const { radiusTop, radiusBottom, height, seed } = tier;
-  const radialSegments = 72;
-  const heightSegments = 14;
   const geom = new THREE.CylinderGeometry(
     radiusTop,
     radiusBottom,
     height,
-    radialSegments,
-    heightSegments,
+    RADIAL_SEGMENTS,
+    HEIGHT_SEGMENTS,
     false
   );
 
@@ -54,20 +57,12 @@ function createDeckleConeGeometry(
   const maxIndent = 0.26;
 
   const pos = geom.attributes.position;
-  const colors = new Float32Array(pos.count * 3);
-  const paper = new THREE.Color(tier.color);
-  const paperEdge = new THREE.Color(SCENE_PALETTE.paperEdge);
-  const vertexColor = new THREE.Color();
 
   for (let i = 0; i < pos.count; i++) {
     let x = pos.getX(i);
     let y = pos.getY(i);
     let z = pos.getZ(i);
     const r = Math.hypot(x, z);
-
-    // Lighter towards the cut rim, like a dusting of snow
-    const dusting = 0.6 * Math.max(0, 1 - ((y + height / 2) / height) * 5) ** 1.8;
-    vertexColor.lerpColors(paper, paperEdge, dusting).toArray(colors, i * 3);
 
     if (r > 0.001) {
       const angle = Math.atan2(z, x);
@@ -117,7 +112,6 @@ function createDeckleConeGeometry(
     }
   }
 
-  geom.setAttribute('color', new THREE.BufferAttribute(colors, 3));
   geom.computeVertexNormals();
   return geom;
 }
@@ -159,6 +153,54 @@ function createPaperStarGeometry(): THREE.ExtrudeGeometry {
 }
 
 const FAIRY_LIGHT_COUNT = 40;
+
+/** Fluffs of cotton lying along each paper rim, with a few tufts higher up the boughs. */
+function createTreeCotton(
+  tierGeometries: THREE.BufferGeometry[],
+  charmPockets: THREE.Vector3[],
+  fairyLights: THREE.Vector3[]
+): CottonTuft[] {
+  const rand = createRandom(1225);
+  const tufts: CottonTuft[] = [];
+
+  TIER_SPECS.forEach((tier, idx) => {
+    const pos = tierGeometries[idx].attributes.position;
+    const tilt = new THREE.Euler(tier.tiltX, tier.rotY, tier.tiltZ);
+    const pointAt = (turn: number, row: number) => {
+      const column = Math.floor(turn * RADIAL_SEGMENTS) % RADIAL_SEGMENTS;
+      const point = new THREE.Vector3().fromBufferAttribute(pos, row * (RADIAL_SEGMENTS + 1) + column);
+      const next = new THREE.Vector3().fromBufferAttribute(pos, row * (RADIAL_SEGMENTS + 1) + column + 1);
+      point.lerp(next, (turn * RADIAL_SEGMENTS) % 1).applyEuler(tilt);
+      return point.setY(point.y + tier.y);
+    };
+    const place = (point: THREE.Vector3, size: number) => {
+      // Keep drawings and bulbs clear
+      if (charmPockets.some((pocket) => pocket.distanceTo(point) < 0.1 + size * 0.4)) return;
+      const nearestLight = Math.min(...fairyLights.map((light) => light.distanceTo(point)));
+      if (nearestLight < 0.02 + size * 0.32) return;
+      tufts.push({ position: point, size, warmth: Math.max(0, 1 - nearestLight / 0.26) });
+    };
+
+    const rimCount = Math.round(tier.radiusBottom * 96);
+    for (let i = 0; i < rimCount; i++) {
+      const turn = (i + rand() * 0.8) / rimCount;
+      // Thicker drifts in some places than others
+      const drift = 0.5 + 0.5 * Math.sin(turn * Math.PI * 14 + tier.seed);
+      place(pointAt(turn, HEIGHT_SEGMENTS - (rand() < 0.3 + drift * 0.3 ? 1 : 0)), 0.12 + drift * 0.07 + rand() * 0.05);
+    }
+
+    const tuftCount = Math.round(tier.radiusBottom * 7);
+    for (let i = 0; i < tuftCount; i++) {
+      const turn = (i + rand()) / tuftCount;
+      const row = 6 + Math.floor(rand() * 5);
+      for (let j = 0; j < 4; j++) {
+        place(pointAt((turn + (rand() - 0.5) * 0.02 / tier.radiusBottom + 1) % 1, row), 0.08 + rand() * 0.06);
+      }
+    }
+  });
+
+  return tufts;
+}
 
 const STAR_POSITION: [number, number, number] = [0, 2.9, 0];
 
@@ -228,6 +270,11 @@ export function PaperTree({ charms = [], onSelectCharm }: PaperTreeProps) {
 
   const fairyLights = useMemo(() => createFairyLights(tierGeometries), [tierGeometries]);
 
+  const treeCotton = useMemo(
+    () => createTreeCotton(tierGeometries, charmPockets, fairyLights),
+    [tierGeometries, charmPockets, fairyLights]
+  );
+
   return (
     <group position={[0, -0.05, 0]}>
       {/* Corrugated cardboard coaster stand */}
@@ -269,7 +316,7 @@ export function PaperTree({ charms = [], onSelectCharm }: PaperTreeProps) {
 
           <mesh geometry={tierGeometries[idx]} castShadow receiveShadow>
             <meshStandardMaterial
-              vertexColors
+              color={tier.color}
               map={paperGrain}
               roughness={0.92}
               metalness={0}
@@ -297,11 +344,13 @@ export function PaperTree({ charms = [], onSelectCharm }: PaperTreeProps) {
         />
       </mesh>
 
+      <CottonTufts tufts={treeCotton} />
+
       <StarGlow position={STAR_POSITION} />
       <pointLight
-        position={[0, 2.95, 0.5]}
+        position={[0, 2.9, 0.8]}
         color={SCENE_PALETTE.light.star}
-        intensity={0.7}
+        intensity={0.5}
         distance={2.6}
       />
 
