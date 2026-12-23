@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { createPlushToy, type PlushColors, type PlushToyKind } from '../utils/plushGeometry';
+import type { HeapPose } from '../utils/heapPlacement';
 import { PlushBodyMaterial, PlushPileMaterial } from './PlushMaterials';
 
 export interface PlushToySpec {
@@ -11,19 +12,19 @@ export interface PlushToySpec {
 
 interface PlushToyProps {
   toy: PlushToySpec;
-  position: [number, number, number];
-  rotationY: number;
+  position?: HeapPose['position'];
+  rotation?: HeapPose['rotation'];
 }
 
-/** One floppy stuffed toy, sitting on its position. */
-export function PlushToy({ toy, position, rotationY }: PlushToyProps) {
+/** One floppy stuffed toy, sitting on its position (the origin if none is given). */
+export function PlushToy({ toy, position, rotation }: PlushToyProps) {
   const { body, pile } = useMemo(() => createPlushToy(toy.kind, toy.colors), [toy]);
 
   return (
     <group
       name={`plush:${toy.id}`}
       position={position}
-      rotation={[0, rotationY, 0]}
+      rotation={rotation}
       scale={toy.scale}
     >
       {/* Only the body casts a shadow, which keeps the many-layered pile cheap to draw */}

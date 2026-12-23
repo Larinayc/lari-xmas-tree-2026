@@ -7,8 +7,6 @@ import { prefersReducedMotion } from '../utils/motion';
 import { LaceMaterial } from './LaceBows';
 import { PlushToy } from './PlushToy';
 
-const STUFFIE_SCALE = 1.2;
-
 // Seconds: the view turns to the spot first, then the stuffie drops in
 const LANDING_DELAY = 0.9;
 const FALL_TIME = 0.55;
@@ -22,7 +20,7 @@ export function StuffieWithBow({ design }: { design: StuffieDesign }) {
   const toy = useMemo(() => ({ ...design, scale: 1 }), [design]);
   return (
     <>
-      <PlushToy toy={toy} position={[0, 0, 0]} rotationY={0} />
+      <PlushToy toy={toy} />
       <mesh geometry={bow} position={[0, 0.137, 0.078]} rotation={[-0.15, 0, 0]} raycast={() => null}>
         <LaceMaterial />
       </mesh>
@@ -39,7 +37,7 @@ interface StuffieProps {
 function Stuffie({ stuffie, isLanding }: StuffieProps) {
   const groupRef = useRef<THREE.Group>(null);
   const elapsedRef = useRef(0);
-  const { position, rotation } = stuffie.place;
+  const { position, rotation, scale } = stuffie.place;
 
   useFrame((_, delta) => {
     const group = groupRef.current;
@@ -59,7 +57,7 @@ function Stuffie({ stuffie, isLanding }: StuffieProps) {
   });
 
   return (
-    <group position={position} rotation={rotation} scale={STUFFIE_SCALE}>
+    <group position={position} rotation={rotation} scale={scale}>
       <group ref={groupRef}>
         <StuffieWithBow design={stuffie.design} />
       </group>
