@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { CharmShape } from '../types/charm';
+import { DRAWING_SIZE, getCharmFace } from './charmShape';
 
 /**
  * Generates a soft, fuzzy wool/felt fiber bump texture for matte plush charms.
@@ -53,6 +54,13 @@ export function createFeltFabricTexture(size = 256): THREE.CanvasTexture {
   return texture;
 }
 
+function setStitchStyle(ctx: CanvasRenderingContext2D) {
+  ctx.strokeStyle = 'rgba(250, 242, 224, 0.85)';
+  ctx.lineWidth = 6;
+  ctx.lineCap = 'round';
+  ctx.setLineDash([12, 14]);
+}
+
 function drawBlanketStitchBorder(
   ctx: CanvasRenderingContext2D,
   size: number,
@@ -61,10 +69,7 @@ function drawBlanketStitchBorder(
   const cx = size / 2;
   const cy = size / 2;
   ctx.save();
-  ctx.strokeStyle = 'rgba(250, 242, 224, 0.85)';
-  ctx.lineWidth = 6;
-  ctx.lineCap = 'round';
-  ctx.setLineDash([12, 14]);
+  setStitchStyle(ctx);
 
   if (shape === 'circle' || shape === 'scalloped') {
     ctx.beginPath();
@@ -167,6 +172,30 @@ function drawSampleDoodle(ctx: CanvasRenderingContext2D, size: number, key: stri
   ctx.restore();
 }
 
+// Drawings made on the charm-shaped pad carry this after the PNG's end, where image readers
+// ignore it. Older drawings, made on a square, keep their place in the middle of the charm.
+const SHAPED_MARK = 'charm-shaped';
+const SQUARE_DOODLE_SIZE = 0.25;
+
+export function markAsShaped(pngDataUrl: string): string {
+  const [prefix, data] = pngDataUrl.split(',');
+  return `${prefix},${btoa(atob(data) + SHAPED_MARK)}`;
+}
+
+export function isShapedDrawing(imageData: string): boolean {
+  if (!imageData.startsWith('data:image/png;base64,')) return false;
+  try {
+    return atob(imageData.slice(-24)).endsWith(SHAPED_MARK);
+  } catch {
+    return false; // The saved image is damaged
+  }
+}
+
+/** Side of the square, in scene units, that createEmbroideredTexture's result covers. */
+export function getDoodleSize(imageData: string, shape: CharmShape): number {
+  return isShapedDrawing(imageData) ? getCharmFace(shape).size : SQUARE_DOODLE_SIZE;
+}
+
 /**
  * Creates a 512x512 transparent CanvasTexture with blanket-stitch border
  * and embroidered/doodled artwork.
@@ -175,7 +204,8 @@ export function createEmbroideredTexture(
   imageData: string,
   shape: CharmShape
 ): THREE.CanvasTexture {
-  const size = 512;
+  const size = DRAWING_SIZE;
+  const isShaped = isShapedDrawing(imageData);
   const canvas = document.createElement('canvas');
   canvas.width = size;
   canvas.height = size;
@@ -186,7 +216,13 @@ export function createEmbroideredTexture(
 
   if (ctx) {
     ctx.clearRect(0, 0, size, size);
-    drawBlanketStitchBorder(ctx, size, shape);
+    if (isShaped) {
+      setStitchStyle(ctx);
+      ctx.stroke(new Path2D(getCharmFace(shape).stitches));
+      ctx.setLineDash([]);
+    } else {
+      drawBlanketStitchBorder(ctx, size, shape);
+    }
 
     if (imageData.startsWith('data:image/')) {
       const img = new Image();
@@ -195,8 +231,8 @@ export function createEmbroideredTexture(
         ctx.shadowColor = 'rgba(30, 20, 10, 0.28)';
         ctx.shadowBlur = 4;
         ctx.shadowOffsetY = 2;
-        // Pad doodle slightly inside the blanket-stitch border
-        const pad = size * 0.16;
+        // Square drawings sit slightly inside the blanket-stitch border
+        const pad = isShaped ? 0 : size * 0.16;
         ctx.drawImage(img, pad, pad, size - pad * 2, size - pad * 2);
         ctx.restore();
         texture.needsUpdate = true;

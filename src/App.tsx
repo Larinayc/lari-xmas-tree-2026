@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Music, Share2, VolumeX } from 'lucide-react';
+import { Check, Share2 } from 'lucide-react';
 import { CharmDetailModal } from './components/CharmDetailModal';
 import { DoodleModal, type DoodleSubmitPayload } from './components/DoodleModal';
-import { MusicPlayer } from './components/MusicPlayer';
-import { SnowyBunny, StitchedButton, WashiTape } from './components/Scrapbook';
+import { SnowCap, StitchedButton, WashiTape } from './components/Scrapbook';
 import { StuffieGiftModal } from './components/StuffieGiftModal';
 import { TreeScene } from './components/TreeScene';
 import {
@@ -13,7 +12,6 @@ import {
   syncCharms,
   TreeFullError,
 } from './lib/charmsApi';
-import { getInitialMusicOn, saveMusicOn } from './lib/musicPreference';
 import { getMyCharmIds, MAX_CHARMS_PER_VISITOR, saveMyCharmIds } from './lib/visitorCharms';
 import { getGiftedStuffies } from './utils/giftedStuffies';
 import { SCENE_PALETTE } from './theme/scenePalette';
@@ -40,7 +38,6 @@ export function App() {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [myCharmIds, setMyCharmIds] = useState(getMyCharmIds);
-  const [isMusicOn, setIsMusicOn] = useState(getInitialMusicOn);
   const [thankYou, setThankYou] = useState<ThankYou | null>(null);
 
   // The latest charms, readable from the live-update callbacks below
@@ -119,11 +116,6 @@ export function App() {
     }
   };
 
-  const handleToggleMusic = () => {
-    saveMusicOn(!isMusicOn);
-    setIsMusicOn(!isMusicOn);
-  };
-
   const handleCreateCharm = async (payload: DoodleSubmitPayload) => {
     setIsSubmitting(true);
     setSubmitError(null);
@@ -171,7 +163,6 @@ export function App() {
   const placedStuffies = isBeingThanked ? stuffies.filter((s) => s !== newStuffie) : stuffies;
 
   const isTreeFull = charms.length >= MAX_CHARMS;
-  const showsFindMyCharm = charms.some((charm) => myCharmIds.includes(charm.id));
   const isVisitorDone = myCharmIds.length >= MAX_CHARMS_PER_VISITOR;
   const addButtonLabel = isTreeFull
     ? 'The tree is full'
@@ -197,113 +188,88 @@ export function App() {
   return (
     // dvh, not vh: on phones 100vh reaches behind the browser's toolbar and hides the main button
     <div
-      className="relative flex h-dvh w-full flex-col overflow-hidden select-none"
+      className="relative h-dvh w-full overflow-hidden select-none"
       style={{ background: SCENE_PALETTE.backdrop.edge }}
     >
-      <div className="relative min-h-0 w-full flex-1">
-        {/* Stitching around the edge of the page */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-2 z-10 rounded-xl border-2 border-dashed border-paper/25 sm:inset-3"
-        />
+      {/* Stitching around the edge of the page */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-2 z-10 rounded-xl border-2 border-dashed border-paper/25 sm:inset-3"
+      />
 
-        {/* Title, on a torn piece of paper taped to the page */}
-        <header className="paper-shadow pointer-events-none absolute top-4 left-4 z-10 max-w-[calc(100%-2rem)] -rotate-1 sm:top-8 sm:left-8 sm:max-w-72 lg:max-w-80 short:top-5 short:left-6 short:max-w-68">
-          <div className="torn-edge paper-grain bg-paper px-4 pt-3 pb-4 text-ink sm:px-6 sm:pt-7 sm:pb-7 short:px-4 short:pt-3 short:pb-4">
-            <h1 className="font-marker text-[clamp(1.2rem,6.6vw,2.4rem)] leading-tight sm:text-[2.4rem] sm:leading-[1.05] short:text-[1.35rem]">
-              Lari&rsquo;s 2026 <span className="whitespace-nowrap">Christmas Tree</span>
-            </h1>
-            <p className="mt-1 text-sm leading-snug max-[350px]:text-[0.8rem] sm:mt-3 sm:text-base short:mt-1 short:text-xs short:leading-snug">
-              {description}{' '}
-              <span className="font-marker text-[1.1em] leading-none whitespace-nowrap sm:mt-1 sm:block sm:leading-snug short:mt-0 short:inline">
-                Love, Lari
-              </span>
-            </p>
-            <p className="mt-1 text-sm leading-snug max-[350px]:text-[0.8rem] text-berry sm:mt-2 short:mt-1 short:text-xs short:leading-snug">{charmCount}</p>
-          </div>
-          <WashiTape className="-top-3 left-1/2 w-24 -translate-x-1/2 rotate-2 sm:w-28" />
-        </header>
-
-        <button
-          type="button"
-          onClick={handleCopyLink}
-          aria-label={copied ? 'Link copied' : 'Copy link'}
-          className="paper-button absolute bottom-7 left-4 z-10 inline-flex h-10 min-w-10 items-center justify-center gap-1.5 rounded-full text-sm active:scale-95 sm:top-8 sm:right-6 sm:bottom-auto sm:left-auto sm:px-4"
-        >
-          {copied ? <Check className="h-4 w-4 text-pine" /> : <Share2 className="h-4 w-4" />}
-          <span className="hidden sm:inline">{copied ? 'Copied!' : 'Copy link'}</span>
-        </button>
-
-        {/* On phones it sits above "Copy link", and above "Find my charm" once that shows */}
-        <button
-          type="button"
-          onClick={handleToggleMusic}
-          aria-label={isMusicOn ? 'Turn music off' : 'Play music'}
-          title={isMusicOn ? 'Turn music off' : 'Play music'}
-          className={`paper-button absolute left-4 z-10 inline-flex h-10 min-w-10 items-center justify-center gap-1.5 rounded-full text-sm active:scale-95 sm:top-20 sm:right-6 sm:bottom-auto sm:left-auto sm:px-4 max-sm:short:bottom-7 max-sm:short:left-16 ${showsFindMyCharm ? 'bottom-36' : 'bottom-20'}`}
-        >
-          {isMusicOn ? <VolumeX className="h-4 w-4" /> : <Music className="h-4 w-4" />}
-          <span className="hidden sm:inline">{isMusicOn ? 'Turn music off' : 'Play music'}</span>
-        </button>
-
-        {/* 3D Canvas */}
-        <main className="h-full w-full">
-          <TreeScene
-            charms={charms}
-            onSelectCharm={isBeingThanked ? undefined : setSelectedCharm}
-            arrivingCharm={stage === 'hanging' ? thankYou?.charm : null}
-            onCharmArrived={handleCharmArrived}
-            stuffies={placedStuffies}
-            landingStuffie={stage === 'placing' ? newStuffie : null}
-          />
-        </main>
-
-        {/* Bottom CTA */}
-        <div className="pointer-events-none absolute inset-x-0 bottom-7 z-10 flex justify-center">
-          <StitchedButton
-            type="button"
-            disabled={isTreeFull || isVisitorDone || isBeingThanked}
-            onClick={() => {
-              setSubmitError(null);
-              setIsModalOpen(true);
-            }}
-            className="pointer-events-auto"
-          >
-            {addButtonLabel}
-            <SnowyBunny />
-          </StitchedButton>
+      {/* Title, on a torn piece of paper taped to the page */}
+      <header className="paper-shadow pointer-events-none absolute top-4 left-4 z-10 max-w-[calc(100%-2rem)] -rotate-1 sm:top-8 sm:left-8 sm:max-w-72 lg:max-w-80 short:top-5 short:left-6 short:max-w-68">
+        <div className="torn-edge paper-grain bg-paper px-4 pt-3 pb-4 text-ink sm:px-6 sm:pt-7 sm:pb-7 short:px-4 short:pt-3 short:pb-4">
+          <h1 className="font-marker text-[clamp(1.2rem,6.6vw,2.4rem)] leading-tight sm:text-[2.4rem] sm:leading-[1.05] short:text-[1.35rem]">
+            Lari&rsquo;s 2026 <span className="whitespace-nowrap">Christmas Tree</span>
+          </h1>
+          <p className="mt-1 text-sm leading-snug max-[350px]:text-[0.8rem] sm:mt-3 sm:text-base short:mt-1 short:text-xs short:leading-snug">
+            {description}
+          </p>
+          <p className="mt-1 text-sm leading-snug max-[350px]:text-[0.8rem] text-berry sm:mt-2 short:mt-1 short:text-xs short:leading-snug">{charmCount}</p>
         </div>
+        <WashiTape className="-top-3 left-1/2 w-24 -translate-x-1/2 rotate-2 sm:w-28" />
+      </header>
 
-        {/* Friend Doodle Modal */}
-        <DoodleModal
-          isOpen={isModalOpen}
-          isSubmitting={isSubmitting}
-          errorMessage={submitError}
-          onClose={() => setIsModalOpen(false)}
-          onSubmit={handleCreateCharm}
-        />
+      <button
+        type="button"
+        onClick={handleCopyLink}
+        aria-label={copied ? 'Link copied' : 'Copy link'}
+        className="paper-button absolute bottom-7 left-4 z-10 inline-flex h-10 min-w-10 items-center justify-center gap-1.5 rounded-full text-sm active:scale-95 sm:top-8 sm:right-6 sm:bottom-auto sm:left-auto sm:px-4"
+      >
+        {copied ? <Check className="h-4 w-4 text-pine" /> : <Share2 className="h-4 w-4" />}
+        <span className="hidden sm:inline">{copied ? 'Copied!' : 'Copy link'}</span>
+      </button>
 
-        {/* Thank-you pop-up with the stuffie they got */}
-        <StuffieGiftModal
-          design={stage === 'gift' && newStuffie ? newStuffie.design : null}
-          friendName={thankYou?.charm.author_name ?? ''}
-          onClose={handleGiftClosed}
+      {/* 3D Canvas */}
+      <main className="h-full w-full">
+        <TreeScene
+          charms={charms}
+          onSelectCharm={isBeingThanked ? undefined : setSelectedCharm}
+          arrivingCharm={stage === 'hanging' ? thankYou?.charm : null}
+          onCharmArrived={handleCharmArrived}
+          stuffies={placedStuffies}
+          landingStuffie={stage === 'placing' ? newStuffie : null}
         />
+      </main>
 
-        {/* Charm Detail Modal (enlarged spinning 3D charm + 2D doodle + metadata) */}
-        <CharmDetailModal
-          charm={selectedCharm}
-          onClose={() => setSelectedCharm(null)}
-        />
+      {/* Bottom CTA */}
+      <div className="pointer-events-none absolute inset-x-0 bottom-7 z-10 flex justify-center">
+        <StitchedButton
+          type="button"
+          disabled={isTreeFull || isVisitorDone || isBeingThanked}
+          onClick={() => {
+            setSubmitError(null);
+            setIsModalOpen(true);
+          }}
+          className="pointer-events-auto"
+        >
+          {addButtonLabel}
+          <SnowCap />
+        </StitchedButton>
       </div>
 
-      {/* A strip under the scene on upright phones, so it covers nothing; a corner card elsewhere */}
-      {isMusicOn && (
-        <MusicPlayer
-          onUnavailable={() => setIsMusicOn(false)}
-          className="z-10 mx-2 mb-2 shrink-0 sm:absolute sm:top-32 sm:right-6 sm:m-0 sm:w-75 short:absolute short:top-32 short:right-18 short:m-0"
-        />
-      )}
+      {/* Friend Doodle Modal */}
+      <DoodleModal
+        isOpen={isModalOpen}
+        isSubmitting={isSubmitting}
+        errorMessage={submitError}
+        onClose={() => setIsModalOpen(false)}
+        onSubmit={handleCreateCharm}
+      />
+
+      {/* Thank-you pop-up with the stuffie they got */}
+      <StuffieGiftModal
+        design={stage === 'gift' && newStuffie ? newStuffie.design : null}
+        friendName={thankYou?.charm.author_name ?? ''}
+        onClose={handleGiftClosed}
+      />
+
+      {/* Charm Detail Modal (enlarged spinning 3D charm + 2D doodle + metadata) */}
+      <CharmDetailModal
+        charm={selectedCharm}
+        onClose={() => setSelectedCharm(null)}
+      />
     </div>
   );
 }
