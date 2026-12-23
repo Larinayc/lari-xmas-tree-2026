@@ -10,6 +10,9 @@ const MAX_CLICK_MOVE_PX = 8;
 // Drawings give off a little of their own light, so they stay readable in the dim scene
 const DOODLE_GLOW = 0.35;
 
+// Drawings paint before the see-through snow and glows, so snow in front of a charm covers its drawing too
+const DOODLE_RENDER_ORDER = -3;
+
 interface DoodleCharmProps {
   charm: CharmData;
   position: [number, number, number];
@@ -164,7 +167,7 @@ export function DoodleCharm({ charm, position, angle, onSelect }: DoodleCharmPro
           </mesh>
 
           {/* Front 512x512 embroidered doodle + blanket stitch */}
-          <mesh position={[0, 0, 0.04]}>
+          <mesh position={[0, 0, 0.04]} renderOrder={DOODLE_RENDER_ORDER}>
             <planeGeometry args={[0.25, 0.25]} />
             <meshStandardMaterial
               map={doodleTexture}
@@ -180,7 +183,7 @@ export function DoodleCharm({ charm, position, angle, onSelect }: DoodleCharmPro
           </mesh>
 
           {/* Back 512x512 embroidered doodle so 360° spin looks finished */}
-          <mesh position={[0, 0, -0.04]} rotation={[0, Math.PI, 0]}>
+          <mesh position={[0, 0, -0.04]} rotation={[0, Math.PI, 0]} renderOrder={DOODLE_RENDER_ORDER}>
             <planeGeometry args={[0.25, 0.25]} />
             <meshStandardMaterial
               map={doodleTexture}
