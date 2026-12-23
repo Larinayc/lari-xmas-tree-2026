@@ -188,10 +188,10 @@ export function TreeControls({ ref }: { ref?: Ref<TreeControlsHandle> }) {
       controls.target.set(0, y, 0);
     }
 
-    // Idle spin only in the full view, so a zoomed-in charm never drifts away
     // OrbitControls turns a fixed step per frame (speed 1 = one turn per 3600 frames), so scale
     // by the frame time to keep the same pace on every screen
     controls.autoRotateSpeed = (3600 * Math.min(delta, 0.25)) / SPIN_SECONDS_PER_TURN;
+    // Idle spin only in the full view, so a zoomed-in charm never drifts away
     controls.autoRotate =
       !flightRef.current &&
       !isDraggingRef.current &&
