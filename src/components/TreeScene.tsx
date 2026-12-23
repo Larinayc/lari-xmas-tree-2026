@@ -4,6 +4,7 @@ import { LocateFixed, Maximize, ZoomIn, ZoomOut } from 'lucide-react';
 import type * as THREE from 'three';
 import { getMyCharmIds } from '../lib/visitorCharms';
 import type { CharmData } from '../types/charm';
+import { TREE_FLOOR_Y } from '../utils/treeFloor';
 import { PaperTree } from './PaperTree';
 import { Snowfall } from './Snowfall';
 import { TreeControls, type TreeControlsHandle } from './TreeControls';
@@ -82,7 +83,7 @@ export function TreeScene({ charms, onSelectCharm }: TreeSceneProps) {
         </FollowCamera>
 
         {/* Ground shadow catcher */}
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.055, 0]} receiveShadow>
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, TREE_FLOOR_Y - 0.055, 0]} receiveShadow>
           <circleGeometry args={[2.6, 36]} />
           <shadowMaterial transparent opacity={0.14} />
         </mesh>
