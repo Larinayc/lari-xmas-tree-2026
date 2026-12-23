@@ -7,6 +7,9 @@ import { charmObjectName } from './TreeControls';
 
 const MAX_CLICK_MOVE_PX = 8;
 
+// Drawings give off a little of their own light, so they stay readable in the dim scene
+const DOODLE_GLOW = 0.35;
+
 interface DoodleCharmProps {
   charm: CharmData;
   position: [number, number, number];
@@ -156,7 +159,7 @@ export function DoodleCharm({ charm, position, angle, onSelect }: DoodleCharmPro
               roughness={0.96}
               metalness={0}
               bumpMap={feltBump}
-              bumpScale={0.016}
+              bumpScale={5}
             />
           </mesh>
 
@@ -165,6 +168,9 @@ export function DoodleCharm({ charm, position, angle, onSelect }: DoodleCharmPro
             <planeGeometry args={[0.25, 0.25]} />
             <meshStandardMaterial
               map={doodleTexture}
+              emissive="#ffffff"
+              emissiveMap={doodleTexture}
+              emissiveIntensity={DOODLE_GLOW}
               transparent
               alphaTest={0.02}
               roughness={0.9}
@@ -178,6 +184,9 @@ export function DoodleCharm({ charm, position, angle, onSelect }: DoodleCharmPro
             <planeGeometry args={[0.25, 0.25]} />
             <meshStandardMaterial
               map={doodleTexture}
+              emissive="#ffffff"
+              emissiveMap={doodleTexture}
+              emissiveIntensity={DOODLE_GLOW}
               transparent
               alphaTest={0.02}
               roughness={0.9}

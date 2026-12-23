@@ -1,9 +1,14 @@
-import { useMemo, useRef, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { PerformanceMonitor } from '@react-three/drei';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { LocateFixed, Maximize, ZoomIn, ZoomOut } from 'lucide-react';
 import type * as THREE from 'three';
+import { SCENE_PALETTE } from '../theme/scenePalette';
+import { createSoftDiscTexture } from '../utils/glowTextures';
 import { getMyCharmIds } from '../lib/visitorCharms';
 import type { CharmData } from '../types/charm';
+import { Backdrop } from './Backdrop';
+import { BackgroundAngels } from './BackgroundAngels';
 import { PaperTree } from './PaperTree';
 import { Snowfall } from './Snowfall';
 import { TreeControls, type TreeControlsHandle } from './TreeControls';
@@ -21,6 +26,25 @@ function FollowCamera({ children }: { children: ReactNode }) {
   return <group ref={groupRef}>{children}</group>;
 }
 
+const GROUND_Y = -0.055;
+
+/** Pale snow under the tree, fading into the dark. Catches the tree's shadow. */
+function SnowBlanket() {
+  const softEdge = useMemo(() => createSoftDiscTexture(), []);
+  return (
+    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, GROUND_Y, 0]} receiveShadow>
+      <circleGeometry args={[2.4, 48]} />
+      <meshStandardMaterial
+        color={SCENE_PALETTE.snowBlanket}
+        alphaMap={softEdge}
+        transparent
+        depthWrite={false}
+        roughness={1}
+      />
+    </mesh>
+  );
+}
+
 const stopPropagation = (e: { stopPropagation: () => void }) => e.stopPropagation();
 
 const CONTROL_BUTTON_CLASS =
@@ -33,6 +57,7 @@ interface TreeSceneProps {
 
 export function TreeScene({ charms, onSelectCharm }: TreeSceneProps) {
   const controlsRef = useRef<TreeControlsHandle>(null);
+  const [maxDpr, setMaxDpr] = useState(2);
   const lastFoundIdRef = useRef<string | null>(null);
 
   const myCharms = useMemo(() => {
@@ -52,20 +77,24 @@ export function TreeScene({ charms, onSelectCharm }: TreeSceneProps) {
     <div className="relative h-full w-full">
       <Canvas
         shadows
-        dpr={[1, 2]}
+        dpr={[1, maxDpr]}
         camera={{ position: [0, 1.4, 7.05], fov: 38 }}
         gl={{ alpha: true, antialias: true }}
         className="h-full w-full"
       >
+        {/* If a phone can't keep up, draw fewer pixels rather than dropping frames */}
+        <PerformanceMonitor onDecline={() => setMaxDpr((dpr) => Math.max(1, dpr - 0.5))} />
+
+        <Backdrop />
         <TreeControls ref={controlsRef} />
 
         <FollowCamera>
-          {/* Soft natural craft lighting */}
-          <hemisphereLight args={['#fff9eb', '#d2b48c', 0.85]} />
+          {/* Dim, warm evening light: bright enough to read the charms by */}
+          <hemisphereLight args={[SCENE_PALETTE.light.sky, SCENE_PALETTE.light.ground, 0.8]} />
           <directionalLight
-            position={[3.5, 5.5, 4]}
-            intensity={1.25}
-            color="#fff4dc"
+            position={[2.6, 4.5, 5]}
+            intensity={1.15}
+            color={SCENE_PALETTE.light.key}
             castShadow
             shadow-mapSize-width={1024}
             shadow-mapSize-height={1024}
@@ -76,16 +105,14 @@ export function TreeScene({ charms, onSelectCharm }: TreeSceneProps) {
             shadow-camera-top={3.5}
             shadow-camera-bottom={-1}
           />
-          <directionalLight position={[-3, 2.5, -2.5]} intensity={0.45} color="#f5d5a7" />
+          <directionalLight position={[-3, 2.5, -2.5]} intensity={0.8} color={SCENE_PALETTE.light.rim} />
+
+          <BackgroundAngels />
 
           <Snowfall />
         </FollowCamera>
 
-        {/* Ground shadow catcher */}
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.055, 0]} receiveShadow>
-          <circleGeometry args={[2.6, 36]} />
-          <shadowMaterial transparent opacity={0.14} />
-        </mesh>
+        <SnowBlanket />
 
         {/* The paper blocks clicks, so charms hidden behind the tree can't be opened through it */}
         <group onClick={stopPropagation} onPointerOver={stopPropagation}>

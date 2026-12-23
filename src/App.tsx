@@ -11,6 +11,7 @@ import {
   TreeFullError,
 } from './lib/charmsApi';
 import { getMyCharmIds, MAX_CHARMS_PER_VISITOR, saveMyCharmIds } from './lib/visitorCharms';
+import { SCENE_PALETTE } from './theme/scenePalette';
 import type { CharmData } from './types/charm';
 
 function addCharm(charms: CharmData[], charm: CharmData): CharmData[] {
@@ -149,18 +150,15 @@ export function App() {
   return (
     <div
       className="relative h-screen w-screen overflow-hidden select-none"
-      style={{
-        background:
-          'radial-gradient(circle at 50% 38%, #dcdcd8 0%, #b0b2ae 58%, #777a78 100%)',
-      }}
+      style={{ background: SCENE_PALETTE.backdrop.edge }}
     >
       {/* Header */}
       <header className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-center justify-between px-6 py-5">
         <div>
-          <h1 className="text-lg font-semibold tracking-tight text-stone-800">
+          <h1 className="text-lg font-semibold tracking-tight text-amber-50">
             Paper-Craft Charm Tree
           </h1>
-          <p className="text-xs text-stone-700">{subtitle}</p>
+          <p className="text-xs text-amber-100/80">{subtitle}</p>
         </div>
 
         <button
